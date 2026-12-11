@@ -114,10 +114,13 @@ Both functions throw `StopError`. Its `code`:
 
 ## Numbers for the Study and Proof pages
 
-Both come from `fixtures/study.json`, which appears when the study has finished (`StudySummary` in `lib/study.ts`):
+Both come from `fixtures/study.json` (`StudySummary` in `lib/study.ts`). The study is finished; `STUDY.md` has the result in words:
 
 - Study page: `screened`, `wallets`, `buys`, `tokens` and `rules`. The main number is the fixed 20% rule's `helpedPct`.
-- Proof page: `chain` (transactions compared with Solana) and `sells` (our pricing tested on real sales), plus
+  Always show `hurt`, `same` and the range (`helpedLow` to `helpedHigh`) next to it, and keep the stops in their order: no
+  ranking, no "best".
+- Proof page: `chain` (transactions compared with Solana) and `sells` (our pricing tested on real sales; show it even though
+  it is not perfect), plus
   the command `npm run verify`.
 
 ## Publishing
