@@ -30,7 +30,7 @@ Changing the shape of `Report` in `lib/analyze.ts` affects both: say so in the p
 | `lib/proof.ts`, `scripts/verify.ts` | Checks our own results. `npm run verify` needs no keys |
 | `lib/handler.ts` | Checks the request, the cache and the visitor limits before an analysis starts |
 | `lib/store.ts` | Upstash Redis, or memory when it is not set up |
-| `fixtures/sample.json` | A real analysis recorded on 11 Dec 2026, for working without keys |
+| `fixtures/sample.json` | A real analysis recorded on 11 Dec 2026 (25 buys), for working without keys |
 
 ## Calling the analysis from a page
 
