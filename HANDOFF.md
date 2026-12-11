@@ -70,9 +70,9 @@ already got $15.81 from selling part of it. The stop would have sold the rest fo
 `actualUsd` is `deltaUsd`. On the chart the sale is at `fillPrice`; never divide `fillUsd` by `amount`.
 
 **What the 1% changes.** Each `summary` entry has `deltaAt2PctUsd`: the same total if every stop's sale had cost 2%
-instead of 1%. Show it next to `deltaUsd` in "Every stop we tried", for example "−$8.69 (−$13.28 if each sale cost 2%)",
-with one line under the table: "A stop's sale is priced at the worst trade of the next 10 seconds, minus 1%." Every report
-has it, the sample too.
+instead of 1%. "Every stop we tried" shows it under each total ("−$13.28 if each sale cost 2%"), with
+`STOP_SALE_RULE` under the table. Both come from `components/words.ts`. The home page gives the Study's main result in one
+line (`studyLine`), and an opened buy links the trade the stop would have sold into next to the stop's sentence.
 
 **The logo** is `public/logo.png` (512 px, black square), for the header if you want it: `<Image src="/logo.png" …>`.
 The tab icon, the phone icon and the picture shown when the link is shared come from files in `app/`
