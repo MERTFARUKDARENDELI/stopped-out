@@ -10,7 +10,7 @@
     "start": "next start",
     "lint": "eslint app lib scripts tests",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen && tsc --noEmit",
     "verify": "node scripts/verify.ts",
     "study": "node --env-file=.env.local scripts/study.ts",
     "study:pick": "node scripts/study.ts pick",
