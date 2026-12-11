@@ -1,0 +1,78 @@
+import { describe, expect, it } from "vitest";
+import { CoinGecko } from "../lib/coingecko.ts";
+
+const KEY = "test-key-value";
+
+function fake(responses: Response[]) {
+  const urls: URL[] = [];
+  const waits: number[] = [];
+  const cg = new CoinGecko({
+    apiKey: KEY,
+    minGapMs: 0,
+    sleep: async (ms) => void waits.push(ms),
+    fetch: (async (u: URL) => {
+      urls.push(u);
+      return responses.shift() ?? new Response("no more responses", { status: 500 });
+    }) as unknown as typeof fetch,
+  });
+  return { cg, urls, waits };
+}
+const page = (hash: string, next: string | null) =>
+  Response.json({ data: [{ attributes: { tx_hash: hash } }], meta: { next_cursor: next } });
+
+describe("CoinGecko client", () => {
+  it("follows the cursor to the last page", async () => {
+    const { cg, urls } = fake([page("a", "c2"), page("b", null)]);
+    const r = await cg.walletTrades("W", { days: 30, now: 10_000_000 });
+    expect(r.trades.map((t) => t.tx_hash)).toEqual(["a", "b"]);
+    expect(r.complete).toBe(true);
+    expect(urls[0].searchParams.has("cursor")).toBe(false);
+    expect(urls[1].searchParams.get("cursor")).toBe("c2");
+  });
+
+  it("splits 90 days into windows that never overlap or pass 30 days", async () => {
+    const { cg, urls } = fake([page("a", null), page("b", null), page("c", null)]);
+    await cg.walletTrades("W", { days: 90, now: 10_000_000 });
+    const w = urls.map((u) => [Number(u.searchParams.get("from")), Number(u.searchParams.get("to"))]);
+    expect(w).toHaveLength(3);
+    for (const [f, t] of w) expect(t - f).toBeLessThan(30 * 86_400);
+    expect(w[0][0]).toBe(w[1][1] + 1);
+    expect(w[1][0]).toBe(w[2][1] + 1);
+  });
+
+  it("says when the page limit cut the result short", async () => {
+    const { cg } = fake([page("a", "more")]);
+    const r = await cg.walletTrades("W", { days: 30, now: 10_000_000, maxPages: 1 });
+    expect(r.complete).toBe(false);
+  });
+
+  it("waits as long as a 429 asks, then retries", async () => {
+    const { cg, waits } = fake([
+      new Response("slow", { status: 429, headers: { "retry-after": "7" } }),
+      Response.json({ ok: 1 }),
+    ]);
+    await cg.get("/x");
+    expect(waits).toContain(7000);
+    expect(cg.calls).toBe(2);
+  });
+
+  it("survives a connection that stays down for several tries", async () => {
+    let tries = 0;
+    const cg = new CoinGecko({
+      apiKey: "k", minGapMs: 0, sleep: async () => {},
+      fetch: (async () => {
+        if (++tries <= 5) throw new TypeError("fetch failed");
+        return Response.json({ ok: 1 });
+      }) as unknown as typeof fetch,
+    });
+    expect(await cg.get("/ping")).toEqual({ ok: 1 });
+  });
+  it("does not retry a refusal and never shows the key or puts it in the URL", async () => {
+    const { cg, urls } = fake([new Response(`bad key ${KEY}`, { status: 401 })]);
+    const e = await cg.get("/x").catch((x: Error) => x);
+    expect(String(e)).toContain("401");
+    expect(String(e)).not.toContain(KEY);
+    expect(String(urls[0])).not.toContain(KEY);
+    expect(cg.calls).toBe(1);
+  });
+});

@@ -1,0 +1,83 @@
+# Stopped Out
+
+**Would a stop-loss have saved you money, or sold you too early?**
+
+Paste a Solana wallet. Stopped Out takes the tokens it really bought and replays each one with ten stop-losses:
+fixed and trailing, at −10%, −15%, −20%, −30% and −40%. For every buy it says what each stop would have done.
+
+| Result | Meaning |
+| --- | --- |
+| Saved | The stop would have sold for more than you ended up with |
+| Too early | The stop would have sold for less |
+| Untouched | The price never reached the stop |
+| Can't tell | The data is missing, so we do not guess |
+
+It does not name a best stop and does not predict anything. It shows what would have happened.
+
+> Being built for the Long Tail hackathon (CoinGecko API × Superteam). The analysis engine works; the website is next.
+
+## Run it
+
+Needs Node.js 24.
+
+```bash
+npm install
+```
+
+Create `.env.local` in the project folder. It is ignored by git.
+
+| Name | Needed | What it is for |
+| --- | --- | --- |
+| `COINGECKO_API_KEY` | yes | CoinGecko API key with access to wallet trades (Analyst plan or higher) |
+| `HELIUS_API_KEY` | yes | Reading transactions from Solana (the free plan is enough) |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | no | Cache and visitor limits |
+| `JUPITER_API_KEY` | no | Placing a stop order through Jupiter |
+
+Analyze a wallet from the command line:
+
+```bash
+npm run analyze -- <wallet address>
+```
+
+Checks:
+
+```bash
+npm test && npm run typecheck && npm run lint && npm run build
+```
+
+## How CoinGecko API is used
+
+| Data | Used for |
+| --- | --- |
+| Wallet trades | Finding what the wallet bought and sold, and in which pool |
+| Pool candles | Finding the moments when a stop could have been hit |
+| Pool trades in a time range | Finding the exact trade that would have triggered the stop, and the price after it |
+| Wallet balances | The current price of tokens still held |
+
+Candles alone can only say that a low price happened some time in those minutes. The trades tell which second, and
+at what price the next trades went through.
+
+## How Solana is used
+
+CoinGecko shows the route a swap took. Solana shows what stayed in the wallet. We read every transaction and take the
+amount from the wallet's balance before and after it, so tokens that only passed through a route are not counted as
+buys. Every position keeps its transaction signature, so anyone can check it.
+
+## How a stop is replayed
+
+1. Buys are matched with sells, first bought first sold.
+2. Candles after the buy show where the price may have reached the stop. Prices from before the buy never count.
+3. The trades of that minute are read in order. The first one at or below the stop triggers it.
+4. The sale gets the **worst** price of the next 10 seconds, minus 1%. A stop rarely fills at its own price; 1% is the
+   median cost of 67 real sells compared with their Solana records.
+5. A price that the trades around it do not confirm is ignored, so one broken price cannot trigger a stop.
+
+## Known limits
+
+- At most the latest 150 transactions and 25 buys of a wallet, over 30 days (90 if there are few buys).
+- Tokens that left the wallet without a sale, or were sold without a visible buy, are left out and counted.
+- Selling in size would have moved the price further than 1%.
+
+## License
+
+[MIT](LICENSE). Market data by [CoinGecko](https://www.coingecko.com/en/api).
