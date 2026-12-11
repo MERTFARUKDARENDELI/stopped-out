@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { Position } from "../lib/analyze.ts";
 import { BuyRow, OpenNow, StopTable } from "./Results.tsx";
+import { ShareCard } from "./ShareCard.tsx";
 import { analyzeError, readLines, ruleKey, verdict, type ReportHead } from "./words.ts";
 
 type State =
@@ -60,6 +61,7 @@ export function Analyzer() {
   const busy = state.step === "running";
   const fixed20 = report?.summary.find((s) => s.kind === "fixed" && s.stop === 20);
   const days = report?.window.days;
+  const pickedSummary = report?.summary.find((s) => ruleKey(s.kind, s.stop) === picked);
 
   return (
     <div>
@@ -118,7 +120,7 @@ export function Analyzer() {
             {days ? ` Buys from the last ${days} days.` : ""}
           </p>
           {fixed20 ? <p className="mt-2 text-2xl font-semibold leading-snug">{verdict(fixed20)}</p> : null}
-          {report ? <OpenNow items={report.openNow} /> : null}
+          {report ? <OpenNow items={report.openNow} wallet={isSample ? null : report.wallet} /> : null}
           {report ? <StopTable summary={report.summary} picked={picked} onPick={setPicked} /> : null}
           <section className="mt-10">
             <h2 className="text-lg font-semibold">Each buy</h2>
@@ -130,6 +132,7 @@ export function Analyzer() {
             </ul>
           </section>
           {report ? <Left report={report} /> : null}
+          {pickedSummary ? <ShareCard summary={pickedSummary} isSample={isSample} /> : null}
         </div>
       )}
       {state.step === "done" && positions.length === 0 ? (

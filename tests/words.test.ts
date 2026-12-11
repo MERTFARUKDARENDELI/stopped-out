@@ -53,3 +53,22 @@ describe("page words", () => {
     expect(got).toEqual([{ type: "total", count: 2 }, { type: "error", error: "busy" }]);
   });
 });
+
+describe("stop line and stop errors", async () => {
+  const { stopLine, stopError } = await import("../components/words.ts");
+  const candles = [
+    [0, 1, 1.2, 0.9, 1.1],
+    [300, 1.1, 1.5, 1.0, 1.4],
+    [600, 1.4, 1.4, 1.1, 1.2],
+  ];
+  it("keeps a fixed stop flat", () => {
+    expect(stopLine(candles, 1, "fixed", 20).map((x) => +x.toFixed(6))).toEqual([0.8, 0.8, 0.8]);
+  });
+  it("moves a trailing stop up with the high so far, never down", () => {
+    expect(stopLine(candles, 1, "trailing", 20).map((x) => +x.toFixed(6))).toEqual([0.8, 0.96, 1.2]);
+  });
+  it("says nothing when the visitor closed the wallet", () => {
+    expect(stopError("cancelled")).toBeNull();
+    expect(stopError("unsure")).toContain("before trying again");
+  });
+});

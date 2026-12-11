@@ -128,3 +128,44 @@ export const geckoPool = (pool: string) => `https://www.geckoterminal.com/solana
 export function when(iso: string): string {
   return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
 }
+
+/** What the page says when placing a stop fails. Null: say nothing, the visitor closed the wallet. */
+export function stopError(code: string): string | null {
+  switch (code) {
+    case "cancelled":
+      return null;
+    case "unsure":
+      return "We did not get an answer. Check your orders on jup.ag before trying again.";
+    case "sign_in_again":
+      return "That took too long. Start again.";
+    case "not_below_price":
+      return "The stop must be below the price now.";
+    case "too_small":
+      return "Jupiter takes orders from $10.";
+    case "no_tokens":
+      return "This wallet does not hold the token.";
+    case "no_account":
+      return "This wallet has no Solana account.";
+    case "no_price":
+      return "There is no price for this token now.";
+    case "refused":
+      return "Jupiter does not accept an order for this token.";
+    default:
+      return "Try again later, or set it on jup.ag.";
+  }
+}
+
+/**
+ * Where a stop would sit along the candles: flat for a fixed stop, following the highest price so
+ * far for a trailing one. For drawing only; the replay itself decides what happened.
+ */
+export function stopLine(candles: number[][], entry: number, kind: Kind, stop: number): number[] {
+  const keep = 1 - stop / 100;
+  let peak = entry;
+  return candles.map((c) => {
+    if (kind === "fixed") return entry * keep;
+    const line = peak * keep;
+    peak = Math.max(peak, c[2]);
+    return line;
+  });
+}
