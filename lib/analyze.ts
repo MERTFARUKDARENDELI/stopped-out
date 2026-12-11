@@ -2,7 +2,7 @@ import type { ApiTrade, Candle, CoinGecko } from "./coingecko.ts";
 import { createMarket } from "./market.ts";
 import { toFills, toLots, type Fill, type Lot } from "./positions.ts";
 import { sellError } from "./proof.ts";
-import { HAIRCUT, entryPrice, replay, type Market, type Outcome, type Rule } from "./replay.ts";
+import { HAIRCUT, atCostlierSale, entryPrice, replay, type Market, type Outcome, type Rule } from "./replay.ts";
 import { chainFills, readTx, type ChainTx, type SolanaRpc } from "./solana.ts";
 
 const WSOL = "So11111111111111111111111111111111111111112";
@@ -54,6 +54,8 @@ export interface Summary {
   kind: Rule["kind"];
   stop: number;
   deltaUsd: number;
+  /** The same total if every stop's sale had cost 2% instead of 1%. */
+  deltaAt2PctUsd: number;
   saved: number;
   tooEarly: number;
   untouched: number;
@@ -118,6 +120,24 @@ function solPrice(trades: ApiTrade[]) {
     }
     return best;
   };
+}
+
+/** Each stop's totals over the buys. */
+export function summarize(positions: Position[]): Summary[] {
+  return RULES.map((rule): Summary => {
+    const rs = positions.map((p) => p.perStop[`${rule.kind}-${rule.pct}`]);
+    const count = (x: Outcome["result"]) => rs.filter((r) => r.result === x).length;
+    return {
+      kind: rule.kind,
+      stop: rule.pct,
+      deltaUsd: rs.reduce((s, r) => s + r.deltaUsd, 0),
+      deltaAt2PctUsd: rs.reduce((s, r) => s + atCostlierSale(r), 0),
+      saved: count("saved"),
+      tooEarly: count("too_early"),
+      untouched: count("untouched"),
+      unknown: count("unknown"),
+    };
+  });
 }
 
 /** Replays one buy with every stop. */
@@ -308,19 +328,7 @@ export async function analyze(o: {
     })
   ).filter((p) => p !== null);
 
-  const summary = RULES.map((rule): Summary => {
-    const rs = positions.map((p) => p.perStop[`${rule.kind}-${rule.pct}`]);
-    const count = (x: Outcome["result"]) => rs.filter((r) => r.result === x).length;
-    return {
-      kind: rule.kind,
-      stop: rule.pct,
-      deltaUsd: rs.reduce((s, r) => s + r.deltaUsd, 0),
-      saved: count("saved"),
-      tooEarly: count("too_early"),
-      untouched: count("untouched"),
-      unknown: count("unknown"),
-    };
-  });
+  const summary = summarize(positions);
 
   const openNow: Report["openNow"] = [];
   for (const mint of new Set(chosen.filter((l) => l.open > 0).map((l) => l.mint))) {

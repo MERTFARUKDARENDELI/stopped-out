@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Summary } from "../lib/analyze.ts";
 import { RESULT_NAME, openNowLine, price, readLines, signedUsd, stopSale, tradeError, verdict } from "../components/words.ts";
 
-const s = (o: Partial<Summary>): Summary => ({ kind: "fixed", stop: 20, deltaUsd: 0, saved: 0, tooEarly: 0, untouched: 0, unknown: 0, ...o });
+const s = (o: Partial<Summary>): Summary => ({ kind: "fixed", stop: 20, deltaUsd: 0, deltaAt2PctUsd: 0, saved: 0, tooEarly: 0, untouched: 0, unknown: 0, ...o });
 
 describe("page words", () => {
   it("uses the agreed names", () => {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ApiTrade, Balance, Candle } from "../lib/coingecko.ts";
-import { analyze, thin, type Source } from "../lib/analyze.ts";
+import { analyze, summarize, thin, type Position, type Source, type StopResult } from "../lib/analyze.ts";
 import type { RawTx } from "../lib/solana.ts";
 
 const W = "wallet";
@@ -204,5 +204,25 @@ describe("thin", () => {
     const c: Candle[] = Array.from({ length: 10 }, (_, i) => [i, i, i + 5, i - 5, i + 1, 1]);
     const t = thin(c, 2);
     expect(t).toEqual([[0, 0, 9, -5, 5], [5, 5, 14, 0, 10]]);
+  });
+});
+
+describe("summarize", () => {
+  const everyStop = (r: StopResult) =>
+    ({ perStop: Object.fromEntries(["fixed", "trailing"].flatMap((k) => [10, 15, 20, 30, 40].map((p) => [`${k}-${p}`, r]))) }) as unknown as Position;
+  const fixed20 = (positions: Position[]) => summarize(positions).find((s) => s.kind === "fixed" && s.stop === 20)!;
+
+  it("adds up each stop over the buys", () => {
+    const s = fixed20([everyStop({ result: "saved", deltaUsd: 10, fillUsd: 99 }), everyStop({ result: "untouched", deltaUsd: 0 })]);
+    expect(s).toMatchObject({ deltaUsd: 10, saved: 1, untouched: 1, tooEarly: 0, unknown: 0 });
+  });
+  it("says what the stops would have added if each sale had cost 2%, not 1%", () => {
+    // $99 after our 1% is $100 before it, so a 2% cost brings $98: one dollar less.
+    const s = fixed20([everyStop({ result: "saved", deltaUsd: 10, fillUsd: 99 }), everyStop({ result: "too_early", deltaUsd: -3, fillUsd: 49.5 })]);
+    expect(s.deltaUsd).toBe(7);
+    expect(s.deltaAt2PctUsd).toBeCloseTo(7 - 1 - 0.5, 9);
+  });
+  it("changes nothing for a stop the price never reached", () => {
+    expect(fixed20([everyStop({ result: "untouched", deltaUsd: 0 })]).deltaAt2PctUsd).toBe(0);
   });
 });

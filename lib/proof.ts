@@ -1,5 +1,5 @@
 import type { Report } from "./analyze.ts";
-import { HAIRCUT, confirmed, type Market } from "./replay.ts";
+import { HAIRCUT, atCostlierSale, confirmed, type Market } from "./replay.ts";
 import { readTx, type RawTx } from "./solana.ts";
 
 const LOOK_BACK = 300;
@@ -104,6 +104,10 @@ export async function checkReport(
   for (const s of report.summary) {
     const total = report.positions.reduce((sum, p) => sum + p.perStop[`${s.kind}-${s.stop}`].deltaUsd, 0);
     if (Math.abs(total - s.deltaUsd) > 0.01) problems.push(`${s.kind} ${s.stop}%: the total does not match the list of buys`);
+    if (s.deltaAt2PctUsd === undefined) continue;
+    const costlier = report.positions.reduce((sum, p) => sum + atCostlierSale(p.perStop[`${s.kind}-${s.stop}`]), 0);
+    if (Math.abs(costlier - s.deltaAt2PctUsd) > 0.01)
+      problems.push(`${s.kind} ${s.stop}%: the total with a 2% cost does not match the list of buys`);
   }
   return { buys: buys.size, fills: fills.size, problems };
 }

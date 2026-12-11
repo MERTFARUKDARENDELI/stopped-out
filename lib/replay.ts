@@ -7,6 +7,14 @@ import type { Lot } from "./positions.ts";
  */
 export const HAIRCUT = 0.01;
 
+/** A costlier sale, shown next to every total so a reader can see how much the 1% matters. */
+export const COSTLIER = 0.02;
+
+/** What a stop would have added if its sale had cost COSTLIER instead of HAIRCUT. */
+export function atCostlierSale(r: { deltaUsd: number; fillUsd?: number }): number {
+  return r.deltaUsd - ((r.fillUsd ?? 0) * (COSTLIER - HAIRCUT)) / (1 - HAIRCUT);
+}
+
 /** A stop rarely fills at its own price, so we take the worst price of these seconds. */
 const FILL_WINDOW = 10;
 const MINUTE = 60;
