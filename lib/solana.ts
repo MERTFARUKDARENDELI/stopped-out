@@ -103,7 +103,7 @@ const TOKEN_PROGRAMS = [
   "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb", // Token-2022
 ];
 interface TokenAccount {
-  account: { data: { parsed: { info: { mint: string; tokenAmount: { uiAmountString: string } } } } };
+  account: { data: { parsed: { info: { mint: string; tokenAmount: { amount: string; decimals: number; uiAmountString: string } } } } };
 }
 
 interface RpcOptions {
@@ -145,6 +145,17 @@ export class SolanaRpc {
       }
     }
     return held;
+  }
+
+  /** What the wallet holds of one token, in smallest units. The biggest account when there are several. */
+  async balanceOf(wallet: string, mint: string): Promise<{ units: bigint; decimals: number }> {
+    const r = await this.call<{ value: TokenAccount[] }>("getTokenAccountsByOwner", [wallet, { mint }, { encoding: "jsonParsed" }]);
+    let best = { units: BigInt(0), decimals: 0 };
+    for (const { account } of r?.value ?? []) {
+      const { amount, decimals } = account.data.parsed.info.tokenAmount;
+      if (BigInt(amount) > best.units) best = { units: BigInt(amount), decimals };
+    }
+    return best;
   }
 
   slot(): Promise<number | null> {

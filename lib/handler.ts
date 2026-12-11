@@ -3,8 +3,10 @@ import sample from "../fixtures/sample.json" with { type: "json" };
 import { isWallet } from "./address.ts";
 import type { Report } from "./analyze.ts";
 import { CoinGeckoError } from "./coingecko.ts";
+import { JupiterError } from "./jupiter.ts";
 import { CASH } from "./positions.ts";
 import type { Store } from "./store.ts";
+import { StopRefused, explain, readStop, runStop, type StopDeps } from "./stop.ts";
 import { reportStream, type Progress } from "./stream.ts";
 import { TradeError, type Trade, type TriedTrade } from "./trade.ts";
 
@@ -15,6 +17,9 @@ export const DAILY_LIMIT = 150;
 /** Trying one trade takes about 30 calls, so it is allowed more often. */
 export const TRADE_VISITOR_LIMIT = 30;
 export const TRADE_DAILY_LIMIT = 300;
+/** One stop order takes four requests. */
+export const STOP_VISITOR_LIMIT = 60;
+export const STOP_DAILY_LIMIT = 1_000;
 /**
  * CoinGecko calls a day for everything together. Our plan has 500,000 a month. The limits above
  * count requests; this counts what they really cost.
@@ -163,5 +168,26 @@ function parseTrade(text: string | null): TriedTrade | null {
     return t && typeof t.mint === "string" ? t : null;
   } catch {
     return null;
+  }
+}
+
+/** Body: {"step": "login" | "session" | "deposit" | "place", …}. `lib/wallet.ts` is the only caller. */
+export async function handleStop(
+  request: Request,
+  { store, run }: { store: Store; run: ((spent: Spent) => StopDeps) | null },
+): Promise<Response> {
+  const ask = readStop(await readBody(request));
+  if (!ask) return refuse(400, "bad_request");
+  if (!run) return refuse(503, "not_configured");
+  const refused = await overLimit(request, store, "stop", STOP_VISITOR_LIMIT, STOP_DAILY_LIMIT);
+  if (refused) return refused;
+
+  try {
+    const answer = await runStop(ask, run(spentFrom(store)));
+    return Response.json(answer, { headers: { "cache-control": "no-store" } });
+  } catch (e) {
+    const no = e instanceof JupiterError ? explain(e) : e instanceof StopRefused ? e : new StopRefused(502, "failed");
+    if (no.status >= 422) console.error(`stop ${ask.step}:`, e instanceof JupiterError ? e.message : no.code);
+    return refuse(no.status, no.code);
   }
 }

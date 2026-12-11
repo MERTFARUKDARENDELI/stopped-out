@@ -147,3 +147,15 @@ describe("tokenBalances", () => {
     expect(new Set(programs).size).toBe(2);
   });
 });
+
+describe("balanceOf", () => {
+  const rpc = (value: unknown[]) =>
+    new SolanaRpc({ url: "http://x", minGapMs: 0, fetch: (async () => Response.json({ result: { value } })) as unknown as typeof fetch });
+  const account = (amount: string) => ({ account: { data: { parsed: { info: { mint: "M", tokenAmount: { amount, decimals: 6, uiAmountString: "0" } } } } } });
+  it("takes the biggest account, exactly", async () => {
+    expect(await rpc([account("5"), account("9007199254740993")]).balanceOf("W", "M")).toEqual({ units: BigInt("9007199254740993"), decimals: 6 });
+  });
+  it("is zero without an account", async () => {
+    expect(await rpc([]).balanceOf("W", "M")).toEqual({ units: BigInt(0), decimals: 0 });
+  });
+});

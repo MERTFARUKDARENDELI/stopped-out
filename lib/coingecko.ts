@@ -198,6 +198,15 @@ export class CoinGecko {
     return r.data.toSorted((a, b) => size(b) - size(a)).map((p) => p.attributes.address);
   }
 
+  /** Dollars for one token right now, or null when CoinGecko has no price. */
+  async price(token: string): Promise<number | null> {
+    const r = await this.get<{ data: { attributes: { token_prices: Record<string, string | null> } } }>(
+      `/onchain/simple/networks/solana/token_price/${encodeURIComponent(token)}`,
+    );
+    const usd = Number(r.data.attributes.token_prices[token]);
+    return usd > 0 ? usd : null;
+  }
+
   /** Token symbols by address, including tokens nobody trades any more. */
   async tokenSymbols(mints: string[]): Promise<Map<string, string>> {
     const found = new Map<string, string>();
