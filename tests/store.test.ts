@@ -35,6 +35,30 @@ describe("MemoryStore", () => {
   });
 });
 
+describe("places", () => {
+  it("lets in no more than the limit, and each one leaves only its own place", async () => {
+    const s = new MemoryStore();
+    expect(await s.enter("k", "a", 2, 10)).toBe(true);
+    expect(await s.enter("k", "b", 2, 10)).toBe(true);
+    expect(await s.enter("k", "c", 2, 10)).toBe(false);
+    await s.leave("k", "c");
+    await s.leave("k", "zzz");
+    expect(await s.enter("k", "c", 2, 10)).toBe(false);
+    await s.leave("k", "a");
+    expect(await s.enter("k", "c", 2, 10)).toBe(true);
+  });
+  it("gives a place back when its own time is up, not before", async () => {
+    let now = 0;
+    const s = new MemoryStore(() => now);
+    await s.enter("k", "a", 2, 10);
+    now = 9_000;
+    await s.enter("k", "b", 2, 10);
+    now = 10_000;
+    expect(await s.enter("k", "c", 2, 10)).toBe(true);
+    expect(await s.enter("k", "d", 2, 10)).toBe(false);
+  });
+});
+
 describe("RedisStore", () => {
   const setup = (reply: unknown, status = 200) => {
     const calls: { url: string; auth: string; body: unknown }[] = [];
@@ -72,12 +96,15 @@ describe("RedisStore", () => {
 describe("withFallback", () => {
   it("keeps counting in memory when the database is down", async () => {
     const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
-    const down = { get: async () => { throw new Error("x"); }, set: async () => { throw new Error("x"); }, hit: async () => { throw new Error("x"); } };
+    const broken = async () => { throw new Error("x"); };
+    const down = { get: broken, set: broken, hit: broken, enter: broken, leave: broken };
     const s = withFallback(down, new MemoryStore());
     expect(await s.hit("k", 10)).toBe(1);
     expect(await s.hit("k", 10)).toBe(2);
     await s.set("a", "b", 10);
     expect(await s.get("a")).toBe("b");
+    expect(await s.enter("p", "x", 1, 10)).toBe(true);
+    expect(await s.enter("p", "y", 1, 10)).toBe(false);
     quiet.mockRestore();
   });
 });
@@ -91,4 +118,29 @@ it("logs why the database failed, and never which key", async () => {
   await withFallback(main, new MemoryStore()).hit("visitor:abc", 10);
   expect(log.mock.calls).toEqual([["store failed:", "Redis refused a command: NOPERM"]]);
   log.mockRestore();
+});
+
+describe("places in Redis", () => {
+  const setup = (count: number) => {
+    const sent: (string | number)[][][] = [];
+    const store = new RedisStore({
+      url: "https://db.example", token: "TOKEN", now: () => 1_000_000,
+      fetch: (async (_: string, i: RequestInit) => {
+        const commands = JSON.parse(String(i.body)) as (string | number)[][];
+        sent.push(commands);
+        return Response.json(commands.map(([c]) => ({ result: c === "ZCARD" ? count : 1 })));
+      }) as unknown as typeof fetch,
+    });
+    return { store, sent };
+  };
+  it("clears old places, takes one and counts", async () => {
+    const { store, sent } = setup(2);
+    expect(await store.enter("k", "a", 2, 10)).toBe(true);
+    expect(sent).toEqual([[["ZREMRANGEBYSCORE", "k", "-inf", 990_000], ["ZADD", "k", 1_000_000, "a"], ["ZCARD", "k"], ["EXPIRE", "k", 10]]]);
+  });
+  it("gives the place back when there are too many", async () => {
+    const { store, sent } = setup(3);
+    expect(await store.enter("k", "a", 2, 10)).toBe(false);
+    expect(sent[1]).toEqual([["ZREM", "k", "a"]]);
+  });
 });

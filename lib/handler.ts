@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import sample from "../fixtures/sample.json" with { type: "json" };
 import { isWallet } from "./address.ts";
 import type { Report } from "./analyze.ts";
@@ -25,6 +25,8 @@ export const STOP_DAILY_LIMIT = 1_000;
  * and Vercel stops each one after 300 seconds, so with too many at once none of them would finish.
  */
 export const AT_ONCE = 6;
+/** Of those, for one visitor. */
+export const AT_ONCE_EACH = 2;
 /** If an analysis dies without saying so, its place is free again after this. */
 const PLACE_SECONDS = 330;
 
@@ -109,11 +111,11 @@ export async function handleAnalyze(request: Request, { store, run }: Deps): Pro
   const kept = parse(await store.get(key));
   if (kept) return replay(kept);
 
-  const leave = () => store.hit("running", PLACE_SECONDS, -1);
-  const refused =
-    (await store.hit("running", PLACE_SECONDS)) > AT_ONCE
-      ? refuse(503, "busy", 60)
-      : await overLimit(request, store, "analyze", VISITOR_LIMIT, DAILY_LIMIT);
+  const id = randomUUID();
+  const own = `running:${visitor(request, today())}`;
+  const leave = () => Promise.all([store.leave(own, id), store.leave("running", id)]);
+  const place = (await store.enter(own, id, AT_ONCE_EACH, PLACE_SECONDS)) && (await store.enter("running", id, AT_ONCE, PLACE_SECONDS));
+  const refused = place ? await overLimit(request, store, "analyze", VISITOR_LIMIT, DAILY_LIMIT) : refuse(503, "busy", 60);
   if (refused) {
     await leave();
     return refused;
