@@ -1,7 +1,7 @@
 import type { ApiTrade, Candle, CoinGecko } from "./coingecko.ts";
 import { createMarket } from "./market.ts";
 import { toFills, toLots, type Fill, type Lot } from "./positions.ts";
-import { HAIRCUT, entryPrice, replay, type Outcome, type Rule } from "./replay.ts";
+import { HAIRCUT, entryPrice, replay, type Market, type Outcome, type Rule } from "./replay.ts";
 import { chainFills, readTx, type ChainTx, type SolanaRpc } from "./solana.ts";
 
 const WSOL = "So11111111111111111111111111111111111111112";
@@ -110,6 +110,27 @@ function solPrice(trades: ApiTrade[]) {
     }
     return best;
   };
+}
+
+/** Replays one buy with every stop. */
+export async function replayAll(
+  lot: Lot,
+  market: Market,
+  opts: { now: number; priceNow?: number },
+): Promise<Record<string, StopResult>> {
+  const perStop: Record<string, StopResult> = {};
+  for (const rule of RULES) {
+    const r = await replay(lot, rule, market, opts);
+    perStop[`${rule.kind}-${rule.pct}`] = {
+      result: r.result,
+      deltaUsd: r.deltaUsd,
+      fillUsd: r.fillUsd,
+      triggeredAt: r.triggeredAt === undefined ? undefined : iso(r.triggeredAt),
+      fillTx: r.fillTx,
+      why: r.why,
+    };
+  }
+  return perStop;
 }
 
 export async function analyze(o: {
@@ -222,7 +243,7 @@ export async function analyze(o: {
         return null;
       }
       const end = lot.open > 0 ? now : Math.max(...lot.sells.map((s) => s.time));
-      const perStop: Record<string, StopResult> = {};
+      let perStop: Record<string, StopResult>;
       let candles: Candle[];
       let priceNow: number | undefined;
       try {
@@ -232,17 +253,7 @@ export async function analyze(o: {
           if (last) lastPrices.set(lot.mint, last);
           priceNow = priceOf(lot.mint);
         }
-        for (const rule of RULES) {
-          const r = await replay(lot, rule, market, { now, priceNow });
-          perStop[`${rule.kind}-${rule.pct}`] = {
-            result: r.result,
-            deltaUsd: r.deltaUsd,
-            fillUsd: r.fillUsd,
-            triggeredAt: r.triggeredAt === undefined ? undefined : iso(r.triggeredAt),
-            fillTx: r.fillTx,
-            why: r.why,
-          };
-        }
+        perStop = await replayAll(lot, market, { now, priceNow });
       } catch {
         exclude("no_data");
         return null;
