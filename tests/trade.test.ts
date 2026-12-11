@@ -53,6 +53,7 @@ describe("tryTrade", () => {
     expect(s).toMatchObject({ result: "saved", triggeredAt: iso(T + 400), fillTx: "t3" });
     expect(s.fillUsd).toBeCloseTo(50 * 1.4 * 0.99);
     expect(s.deltaUsd).toBeCloseTo(50 * 0.8 * 0.99);
+    expect(s).toMatchObject({ fillPrice: 1.4, soldBeforeUsd: 0 });
   });
   it("compares the stop with the sale when the buy was sold", async () => {
     const r = await world([...crash, [2000, 4], [2001, 4]])({ soldAt: T + 2000 });

@@ -107,7 +107,7 @@ export async function handleAnalyze(request: Request, { store, run }: Deps): Pro
   if (!isWallet(wallet)) return refuse(400, "not_a_wallet");
   if (!run) return refuse(503, "not_configured");
 
-  const key = `report:1:${wallet}`;
+  const key = `report:2:${wallet}`;
   const kept = parse(await store.get(key));
   if (kept) return replay(kept);
 
@@ -165,7 +165,7 @@ export async function handleTrade(
   if (typeof trade === "string") return Response.json({ error: "bad_trade", field: trade }, { status: 400 });
   if (!run) return refuse(503, "not_configured");
 
-  const key = `trade:1:${trade.mint}:${trade.boughtAt}:${trade.soldAt ?? ""}:${trade.usd}`;
+  const key = `trade:2:${trade.mint}:${trade.boughtAt}:${trade.soldAt ?? ""}:${trade.usd}`;
   const kept = parseTrade(await store.get(key));
   if (kept) return Response.json({ trade: kept });
   const refused = await overLimit(request, store, "trade", TRADE_VISITOR_LIMIT, TRADE_DAILY_LIMIT);

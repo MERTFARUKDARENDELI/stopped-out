@@ -75,6 +75,14 @@ describe("checkReport", () => {
     const wrong = { ...report, summary: [{ ...report.summary[0], deltaUsd: 6 }] } as Report;
     expect((await check(good, wrong)).problems).toHaveLength(1);
   });
+  it("reports a stop whose dollars do not add up", async () => {
+    const at = (actualUsd: number) => {
+      const p = { ...position, actualUsd, perStop: { "fixed-20": { ...fill, soldBeforeUsd: 3 } } };
+      return check(good, { ...report, positions: [p] } as unknown as Report);
+    };
+    expect((await at(6)).problems).toEqual([]); // 3 before the stop + 8 at the stop - 6 really = 5 more
+    expect((await at(7)).problems).toHaveLength(1);
+  });
   it("asks for each transaction once", async () => {
     const asked: string[] = [];
     const twice = { ...report, summary: [], positions: [position, position] as unknown as Position[] };
