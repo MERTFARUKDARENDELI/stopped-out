@@ -33,6 +33,10 @@ describe("toFills", () => {
       ["sell", "A", 40, 30],
     ]);
   });
+  it("counts a row CoinGecko lists twice once", () => {
+    const b = trade("1", [SOL, 1], ["A", 100], 60);
+    expect(toFills([b, b]).map((x) => [x.side, x.amount, x.usd])).toEqual([["buy", 100, 60]]);
+  });
   it("ignores the middle token of a route", () => {
     const f = toFills([trade("1", [SOL, 1], ["B", 5], 60), trade("1", ["B", 5], ["A", 100], 60)]);
     expect(f).toHaveLength(1);

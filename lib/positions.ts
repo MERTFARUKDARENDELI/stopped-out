@@ -44,12 +44,26 @@ export interface Lot {
 const DUST = 1e-3;
 
 /**
+ * Drops rows that repeat an earlier row exactly. A page boundary can list the same row twice; counting it twice would
+ * double a buy. Two hops of one route always differ in pool, tokens or amounts, so they are kept.
+ */
+export function distinct(trades: ApiTrade[]): ApiTrade[] {
+  const seen = new Set<string>();
+  return trades.filter((t) => {
+    const key = [t.tx_hash, t.pool_address, t.from_token_address, t.to_token_address, t.from_token_amount, t.to_token_amount].join("|");
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/**
  * Turns raw trades into the wallet's net fills. One transaction can hold several rows
  * (a route such as SOL -> A -> B), so amounts are netted per transaction first.
  */
 export function toFills(trades: ApiTrade[]): Fill[] {
   const byTx = new Map<string, ApiTrade[]>();
-  for (const t of trades) {
+  for (const t of distinct(trades)) {
     const rows = byTx.get(t.tx_hash);
     if (rows) rows.push(t);
     else byTx.set(t.tx_hash, [t]);

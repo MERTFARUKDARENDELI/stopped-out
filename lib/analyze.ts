@@ -1,6 +1,6 @@
 import type { ApiTrade, Candle, CoinGecko } from "./coingecko.ts";
 import { createMarket } from "./market.ts";
-import { toFills, toLots, type Fill, type Lot } from "./positions.ts";
+import { distinct, toFills, toLots, type Fill, type Lot } from "./positions.ts";
 import { sellError } from "./proof.ts";
 import { HAIRCUT, atCostlierSale, entryPrice, replay, type Market, type Outcome, type Rule } from "./replay.ts";
 import { chainFills, readTx, type ChainTx, type SolanaRpc } from "./solana.ts";
@@ -188,6 +188,7 @@ export async function analyze(o: {
     days = 90;
     ({ trades } = await source.walletTrades(wallet, { days, now, maxPages: 4 }));
   }
+  trades = distinct(trades);
 
   // 1. What each transaction really changed, read from Solana.
   const rows = new Map<string, ApiTrade[]>();

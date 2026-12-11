@@ -32,12 +32,6 @@ export interface Balance {
   value_usd: string | null;
 }
 
-export interface WalletPnl {
-  total_realized_pnl_usd: string;
-  total_unrealized_pnl_usd: string;
-  total_tokens: number;
-}
-
 export class CoinGeckoError extends Error {
   readonly status: number;
   constructor(status: number, path: string, detail: string) {
@@ -230,13 +224,5 @@ export class CoinGecko {
       { networks: "solana", sort: "value_usd_desc" },
     );
     return r.data.attributes.balances;
-  }
-
-  async pnl(wallet: string): Promise<WalletPnl> {
-    const r = await this.get<{ data: { attributes: WalletPnl } }>(
-      `/onchain/wallets/${encodeURIComponent(wallet)}/pnl`,
-      { networks: "solana" },
-    );
-    return r.data.attributes;
   }
 }
