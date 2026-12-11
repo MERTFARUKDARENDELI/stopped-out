@@ -21,6 +21,20 @@ Jupiter, signed by your own wallet.
 
 **Live:** https://stopped-out.vercel.app
 
+## What it looks like
+
+The result for the sample wallet: one sentence, the tokens still held, and all ten stops side by side.
+
+![The result page for the sample wallet](docs/result.png)
+
+Each buy opens to show the price after it, the stop and the trade it would have sold into.
+
+![One buy with its price chart](docs/buy.png)
+
+The Stop-Loss Study: 300 random wallets, every stop, published whichever way it came out.
+
+![The Stop-Loss Study page](docs/study.png)
+
 ## What we found
 
 We tested 2,559 real buys from 300 random wallets. With a fixed 20% stop, **46% of the wallets would have more money, 37%
