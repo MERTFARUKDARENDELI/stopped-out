@@ -44,7 +44,7 @@ describe("checkReport", () => {
   const iso = (t: number) => new Date(t * 1000).toISOString();
   const fill = { result: "saved", deltaUsd: 5, fillUsd: 8, triggeredAt: iso(T + 60), fillTx: "fill" };
   const position = { symbol: "A", mint: "A", buyTx: "buy", boughtAt: iso(T), amount: 10, perStop: { "fixed-20": fill } };
-  const report = { wallet: W, positions: [position], summary: [{ kind: "fixed", stop: 20, deltaUsd: 5 }] } as unknown as Report;
+  const report = { wallet: W, positions: [position], summary: [{ kind: "fixed", stop: 20, deltaUsd: 5, deltaAt2PctUsd: 5 - 8 / 99 }] } as unknown as Report;
   const raw = (o: { time?: number; owner?: string; amount?: number; mint?: string; err?: unknown } = {}): RawTx => ({
     blockTime: o.time ?? T,
     transaction: { signatures: ["x"], message: { accountKeys: [{ pubkey: W }, { pubkey: "a" }] } },
@@ -74,6 +74,10 @@ describe("checkReport", () => {
   it("reports totals that do not add up", async () => {
     const wrong = { ...report, summary: [{ ...report.summary[0], deltaUsd: 6 }] } as Report;
     expect((await check(good, wrong)).problems).toHaveLength(1);
+  });
+  it("reports a 2% total that does not match the list of buys", async () => {
+    const wrong = { ...report, summary: [{ ...report.summary[0], deltaAt2PctUsd: 5 }] } as Report;
+    expect((await check(good, wrong)).problems).toEqual(["fixed 20%: the total with a 2% cost does not match the list of buys"]);
   });
   it("reports a stop whose dollars do not add up", async () => {
     const at = (actualUsd: number) => {

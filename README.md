@@ -142,7 +142,8 @@ have passed.
    trading. Candles after the buy show where the price may have reached the stop. Prices from before the buy never count.
 3. The trades of that minute are read in order. The first one at or below the stop triggers it.
 4. The sale gets the **worst** price of the next 10 seconds, minus 1%. A stop rarely fills at its own price; 1% is the
-   median cost of 67 real sells compared with their Solana records.
+   median cost of 67 real sells compared with their Solana records. The report also gives every total as it would
+   be if each sale had cost 2%, so you can see how much this guess matters.
 5. A price that the trades around it do not confirm is ignored, so one broken price cannot trigger a stop.
 
 ## Known limits

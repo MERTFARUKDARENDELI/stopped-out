@@ -107,7 +107,7 @@ export async function handleAnalyze(request: Request, { store, run }: Deps): Pro
   if (!isWallet(wallet)) return refuse(400, "not_a_wallet");
   if (!run) return refuse(503, "not_configured");
 
-  const key = `report:2:${wallet}`;
+  const key = `report:3:${wallet}`;
   const kept = parse(await store.get(key));
   if (kept) return replay(kept);
 
