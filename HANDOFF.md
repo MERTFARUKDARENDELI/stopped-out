@@ -23,6 +23,8 @@ Changing the shape of `Report` in `lib/analyze.ts` affects both: say so in the p
 | `lib/analyze.ts` | Runs everything for one wallet and returns a `Report` |
 | `lib/stream.ts` | Sends an analysis line by line. `StreamEvent` is what the page receives |
 | `app/api/analyze/route.ts` | The endpoint the page calls |
+| `lib/handler.ts` | Checks the request, the cache and the visitor limits before an analysis starts |
+| `lib/store.ts` | Upstash Redis, or memory when it is not set up |
 | `fixtures/sample.json` | A real analysis recorded on 11 Dec 2026, for working without keys |
 
 ## Calling the analysis from a page
@@ -36,7 +38,16 @@ The answer is one JSON object per line (`StreamEvent` in `lib/stream.ts`):
 3. `report`: the summary, open positions and what was left out
 4. `error` instead, if it stops: `busy` (try again later) or `failed`
 
-Before the stream starts it can answer 400 (`not_a_wallet`) or 503 (`not_configured`).
+Before the stream starts it can answer:
+
+| Status | `error` | Show |
+| --- | --- | --- |
+| 400 | `not_a_wallet` | This is not a Solana address |
+| 429 | `too_many` | You have run 10 analyses this hour. Try later, or look at the sample |
+| 429 | `daily_limit` | Today's analyses are used up. The sample still works |
+| 503 | `not_configured` | The server has no API keys |
+
+An answer is kept for 15 minutes; asking again in that time is instant and free.
 
 ## In order
 

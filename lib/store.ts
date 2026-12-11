@@ -1,0 +1,107 @@
+/** A small key-value store for cached results and visitor counts. Server only. */
+export interface Store {
+  get(key: string): Promise<string | null>;
+  set(key: string, value: string, seconds: number): Promise<void>;
+  /** Adds one and returns the count. The count starts over `seconds` after the first hit. */
+  hit(key: string, seconds: number): Promise<number>;
+}
+
+export class MemoryStore implements Store {
+  private readonly items = new Map<string, { value: string; until: number }>();
+  private readonly now: () => number;
+
+  constructor(now: () => number = Date.now) {
+    this.now = now;
+  }
+
+  get size() {
+    return this.items.size;
+  }
+  keys() {
+    return [...this.items.keys()];
+  }
+  delete(key: string) {
+    this.items.delete(key);
+  }
+
+  async get(key: string) {
+    const item = this.items.get(key);
+    return item && item.until > this.now() ? item.value : null;
+  }
+
+  async set(key: string, value: string, seconds: number) {
+    if (this.items.size >= 1000) this.clean();
+    this.items.set(key, { value, until: this.now() + seconds * 1000 });
+  }
+
+  async hit(key: string, seconds: number) {
+    const item = this.items.get(key);
+    if (!item || item.until <= this.now()) {
+      await this.set(key, "1", seconds);
+      return 1;
+    }
+    item.value = String(Number(item.value) + 1);
+    return Number(item.value);
+  }
+
+  private clean() {
+    for (const [key, item] of this.items) if (item.until <= this.now()) this.items.delete(key);
+  }
+}
+
+/** Upstash Redis over its REST API. */
+export class RedisStore implements Store {
+  private readonly url: string;
+  private readonly token: string;
+  private readonly fetchFn: typeof fetch;
+
+  constructor(o: { url: string; token: string; fetch?: typeof fetch }) {
+    this.url = `${o.url.replace(/\/+$/, "")}/pipeline`;
+    this.token = o.token;
+    this.fetchFn = o.fetch ?? ((...a) => fetch(...a));
+  }
+
+  async get(key: string) {
+    const [value] = await this.send([["GET", key]]);
+    return typeof value === "string" ? value : null;
+  }
+
+  async set(key: string, value: string, seconds: number) {
+    await this.send([["SET", key, value, "EX", seconds]]);
+  }
+
+  async hit(key: string, seconds: number) {
+    const [count] = await this.send([["INCR", key], ["EXPIRE", key, seconds, "NX"]]);
+    return Number(count);
+  }
+
+  private async send(commands: (string | number)[][]): Promise<unknown[]> {
+    const res = await this.fetchFn(this.url, {
+      method: "POST",
+      headers: { authorization: `Bearer ${this.token}`, "content-type": "application/json" },
+      body: JSON.stringify(commands),
+      signal: AbortSignal.timeout(3_000),
+    });
+    if (!res.ok) throw new Error(`Redis status ${res.status}`);
+    const replies = (await res.json()) as { result?: unknown; error?: string }[];
+    if (!Array.isArray(replies) || replies.some((r) => r.error !== undefined)) throw new Error("Redis refused a command");
+    return replies.map((r) => r.result);
+  }
+}
+
+/** Uses `main`, and `spare` for any call that fails, so a database outage never takes the site down. */
+export function withFallback(main: Store, spare: Store): Store {
+  const or = async <T>(a: () => Promise<T>, b: () => Promise<T>) => {
+    try {
+      return await a();
+    } catch (e) {
+      console.error("store failed:", e instanceof Error ? e.name : "unknown");
+      return b();
+    }
+  };
+  return {
+    get: (k) => or(() => main.get(k), () => spare.get(k)),
+    set: (k, v, s) => or(() => main.set(k, v, s), () => spare.set(k, v, s)),
+    hit: (k, s) => or(() => main.hit(k, s), () => spare.hit(k, s)),
+  };
+}
