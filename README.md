@@ -7,9 +7,9 @@ fixed and trailing, at −10%, −15%, −20%, −30% and −40%. For every buy 
 
 | Result | Meaning |
 | --- | --- |
-| Saved | The stop would have sold for more than you ended up with |
-| Too early | The stop would have sold for less |
-| Untouched | The price never reached the stop |
+| Saved you | The stop would have sold for more than you ended up with |
+| Sold too early | The stop would have sold for less |
+| Never touched | The price never reached the stop |
 | Can't tell | The data is missing, so we do not guess |
 
 It does not name a best stop and does not predict anything. It shows what would have happened.
