@@ -21,6 +21,25 @@ Jupiter, signed by your own wallet.
 
 **Live:** https://stopped-out.vercel.app
 
+## Judging? Start here
+
+About five minutes. No keys, no wallet, no money.
+
+1. **See a result.** Open the site and press **Try a sample wallet**. It is a real wallet recorded on 11 Dec 2026, and
+   it is labelled as a sample. Open any buy marked **Saved you** to see the price, the stop and where it would have sold.
+2. **Don't trust us, check it.** Under that buy, **The trade the stop would have sold into** opens the real Solana
+   transaction on Solscan. Every stop sale in the sample points to one.
+3. **Check all of it at once.** Clone the repo and run `npm install && npm run verify`. It compares every stop sale and
+   every total in the sample with Solana itself and prints "Everything matches". It needs no keys.
+4. **See the bigger picture.** The [Study](https://stopped-out.vercel.app/study) replays 2,559 buys from 300 random
+   wallets. The method was written down before the result: [STUDY.md](STUDY.md).
+
+## Built during the hackathon
+
+Stopped Out is a new project. All of its code was written during Long Tail, starting on 11 Dec 2026, and nothing in it
+comes from an earlier project. Most of the git history is dated 11 Dec because the work started in a scratch folder
+and was moved to this repository that day.
+
 ## What it looks like
 
 The result for the sample wallet: one sentence, the tokens still held, and all ten stops side by side.
@@ -51,7 +70,15 @@ Needs Node.js 24.
 npm install
 ```
 
-Create `.env.local` in the project folder. It is ignored by git.
+Start the site:
+
+```bash
+npm run dev
+```
+
+Open http://localhost:3000. With no keys, the sample wallet, a sample trade, the Study and the Proof page all work.
+
+To analyze any wallet, copy `.env.example` to `.env.local` and fill in your own keys. `.env.local` is ignored by git.
 
 | Name | Needed | What it is for |
 | --- | --- | --- |
@@ -122,7 +149,8 @@ have passed.
 
 - At most the latest 150 transactions and 25 buys of a wallet, over 30 days (90 if there are few buys).
 - Tokens that left the wallet without a sale, or were sold without a visible buy, are left out and counted.
-- Selling in size would have moved the price further than 1%.
+- A stop sale is priced at the worst trade of the next 10 seconds, minus 1%. Selling in size would have moved the
+  price further than that, so for large positions "Saved you" can be too kind.
 
 ## Safety
 
