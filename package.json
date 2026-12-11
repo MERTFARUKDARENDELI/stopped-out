@@ -11,6 +11,8 @@
     "lint": "eslint app lib scripts tests",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
+    "study": "node --env-file=.env.local scripts/study.ts",
+    "study:pick": "node scripts/study.ts pick",
     "analyze": "node --env-file=.env.local scripts/analyze.ts"
   },
   "dependencies": {

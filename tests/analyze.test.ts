@@ -130,6 +130,12 @@ describe("analyze", () => {
 });
 
 describe("what the page needs", () => {
+  it("lets the caller choose which buys to replay", async () => {
+    const w = world();
+    const r = await analyze({ wallet: W, source: w.source, rpc: w.rpc, now: NOW, choose: () => [] });
+    expect(r.positions).toEqual([]);
+    expect(r.excluded).toContainEqual({ reason: "over_limit", count: 1 });
+  });
   it("names tokens that were sold", async () => {
     const r = await world({ names: new Map([["A", "WOJAK"]]) }).run();
     expect(r.positions[0].symbol).toBe("WOJAK");

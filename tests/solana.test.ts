@@ -114,6 +114,21 @@ describe("SolanaRpc", () => {
   });
 });
 
+describe("block", () => {
+  it("gives a block's transactions in the shape readTx expects", async () => {
+    const meta = { err: null, preBalances: [], postBalances: [] };
+    const rpc = new SolanaRpc({
+      url: "https://rpc.example", minGapMs: 0,
+      fetch: (async () => Response.json({
+        result: { blockTime: 7, transactions: [{ transaction: { signatures: ["s"], accountKeys: [{ pubkey: W }] }, meta }] },
+      })) as unknown as typeof fetch,
+    });
+    expect(await rpc.block(1)).toEqual([
+      { blockTime: 7, transaction: { signatures: ["s"], message: { accountKeys: [{ pubkey: W }] } }, meta },
+    ]);
+  });
+});
+
 describe("tokenBalances", () => {
   it("adds up every account of both token programs", async () => {
     const acc = (mint: string, n: number) => ({ account: { data: { parsed: { info: { mint, tokenAmount: { uiAmountString: String(n) } } } } } });

@@ -24,6 +24,7 @@ Changing the shape of `Report` in `lib/analyze.ts` affects both: say so in the p
 | `lib/stream.ts` | Sends an analysis line by line. `StreamEvent` is what the page receives |
 | `app/api/analyze/route.ts` | The endpoint the page calls |
 | `lib/trade.ts`, `app/api/trade/route.ts` | "Try one trade" and its endpoint |
+| `lib/study.ts`, `scripts/study.ts` | The Stop-Loss Study. `STUDY.md` is its method |
 | `lib/handler.ts` | Checks the request, the cache and the visitor limits before an analysis starts |
 | `lib/store.ts` | Upstash Redis, or memory when it is not set up |
 | `fixtures/sample.json` | A real analysis recorded on 11 Dec 2026, for working without keys |

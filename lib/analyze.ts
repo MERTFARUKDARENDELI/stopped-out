@@ -138,6 +138,8 @@ export async function analyze(o: {
   source: Source;
   rpc: Rpc;
   now: number;
+  /** Which buys to replay. The newest 25 if left out. */
+  choose?: (lots: Lot[]) => Lot[];
   /** Called once, with the number of buys about to be replayed. */
   onTotal?: (count: number) => void;
   onPosition?: (p: Position) => void;
@@ -213,8 +215,8 @@ export async function analyze(o: {
   const usable = lots.filter((l) => !moved.has(l));
   exclude("too_small", usable.filter((l) => l.costUsd < MIN_COST_USD).length);
   const real = usable.filter((l) => l.costUsd >= MIN_COST_USD).sort((a, b) => b.boughtAt - a.boughtAt);
-  exclude("over_limit", Math.max(0, real.length - MAX_LOTS));
-  const chosen = real.slice(0, MAX_LOTS);
+  const chosen = o.choose ? o.choose(real) : real.slice(0, MAX_LOTS);
+  exclude("over_limit", real.length - chosen.length);
   o.onTotal?.(chosen.length);
 
   const names = await source.tokenSymbols([...new Set(chosen.map((l) => l.mint))]).catch(() => new Map<string, string>());

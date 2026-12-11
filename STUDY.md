@@ -1,0 +1,57 @@
+# The Stop-Loss Study: method
+
+Written on 11 December 2026, before the study was run. Any later change is listed at the bottom, with the reason.
+
+## The question
+
+Take ordinary Solana wallets and the buys they really made. Would a stop-loss have left them with more money or less?
+
+## Which wallets
+
+1. **From random Solana blocks, 30 days back.** We take random blocks from 11 November 2026 (UTC) and list the wallets that bought a token in them with SOL or dollar coins. We do not pick wallets from today's popular tokens, because that would leave out people whose tokens died.
+2. **In random order.** The random numbers come from the seed `stopped-out-2026-11-11`, so anyone can draw the same blocks and the same order.
+3. **With 5 to 200 buys in the last 30 days.** Fewer says little. More is most likely a bot.
+4. **With at least 3 buys we could replay.**
+5. **The first 300 wallets that pass.** If fewer than 100 pass, we do not publish the study.
+
+We also publish how many wallets were looked at and why the others were left out.
+
+## Which buys
+
+Up to 10 random buys from each wallet, so busy traders do not decide the result. A buy is left out if it cost under $1, if the tokens left the wallet without being sold, or if the price data is missing.
+
+## How a buy is replayed
+
+With the same code the website uses. Ten stops are tested on every buy: fixed and trailing, each at 10, 15, 20, 30 and 40 percent.
+
+- A stop counts as hit only when a real trade happened at or below its level.
+- It sells at the worst real price of the next 10 seconds, minus 1% for fees and price impact.
+- The result is compared with what the wallet really got. Tokens it still holds are counted at the latest price, minus the same 1%.
+- When the data cannot answer, the result is "Can't tell" and is counted as that.
+
+## What we report
+
+**The main number, chosen in advance: the share of wallets that would have more money with a fixed 20% stop.** It comes with the share that would have less, the share with no change, and a 95% range.
+
+For all ten stops we report the same, plus:
+
+- the middle wallet's change, as a share of what it spent. We use the middle and not the total, because one large wallet could decide a total;
+- how many buys were saved, sold too early, untouched, or "Can't tell".
+
+We publish the result whichever way it comes out. We do not call any stop the best. We do not show wallet addresses.
+
+## What this cannot show
+
+- It covers about one month. Another month could look different.
+- Busy wallets have more trades in a block, so they are more likely to be picked.
+- Wallets that quit after fewer than 5 buys are left out, and some of them quit because they lost. Their number is published.
+- People might have traded differently if they had used a stop.
+- Only each wallet's newest 150 transactions are read.
+
+## Before the study
+
+We tested the program on ten other wallets while building it, and saw their results. Those wallets were picked by hand. Any of them that comes up in the random draw is skipped.
+
+## Changes
+
+None so far.
