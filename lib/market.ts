@@ -1,4 +1,4 @@
-import type { ApiTrade, Candle, CoinGecko } from "./coingecko.ts";
+import { CoinGeckoError, type ApiTrade, type Candle, type CoinGecko } from "./coingecko.ts";
 import type { Market } from "./replay.ts";
 
 export type PriceSource = Pick<CoinGecko, "candles" | "poolTrades">;
@@ -26,20 +26,42 @@ export function createMarket(source: PriceSource): Market {
     return p;
   }
 
+  const onePool = (pool: string, mint: string, from: number, to: number) =>
+    once(`c|${pool}|${mint}|${from}|${to}`, async () => {
+      const { timeframe, aggregate, size } = candleSize(to - from);
+      const seen = new Map<number, Candle>();
+      let before = to + 1;
+      for (let page = 0; page < 6; page++) {
+        const got = await source.candles(pool, mint, { timeframe, aggregate, before, limit: PAGE });
+        for (const c of got) if (c[0] + size > from && c[0] <= to) seen.set(c[0], c);
+        if (got.length < PAGE || got[0][0] <= from) break;
+        before = got[0][0];
+      }
+      return [...seen.values()];
+    });
+
   return {
-    coarse: (pool, mint, from, to) =>
-      once(`c|${pool}|${mint}|${from}|${to}`, async () => {
-        const { timeframe, aggregate, size } = candleSize(to - from);
-        const seen = new Map<number, Candle>();
-        let before = to + 1;
-        for (let page = 0; page < 6; page++) {
-          const got = await source.candles(pool, mint, { timeframe, aggregate, before, limit: PAGE });
-          for (const c of got) if (c[0] + size > from && c[0] <= to) seen.set(c[0], c);
-          if (got.length < PAGE || got[0][0] <= from) break;
-          before = got[0][0];
+    // A token often trades in several pools, and moves from one to another. At every moment we
+    // follow the pool where the most money changed hands.
+    coarse: async (pools, mint, from, to) => {
+      const lists = await Promise.all(
+        pools.map((pool, i) =>
+          onePool(pool, mint, from, to).catch((e) => {
+            if (i > 0 && e instanceof CoinGeckoError && e.status === 404) return [];
+            throw e;
+          }),
+        ),
+      );
+      const best = new Map<number, { candle: Candle; pool: string }>();
+      for (const [i, list] of lists.entries()) {
+        for (const candle of list) {
+          const now = best.get(candle[0]);
+          if (!now || candle[5] > now.candle[5]) best.set(candle[0], { candle, pool: pools[i] });
         }
-        return { size, candles: [...seen.values()].sort((a, b) => a[0] - b[0]) };
-      }),
+      }
+      const all = [...best.values()].sort((a, b) => a.candle[0] - b.candle[0]);
+      return { size: candleSize(to - from).size, candles: all.map((x) => x.candle), pools: all.map((x) => x.pool) };
+    },
 
     minutes: (pool, mint, from, to) =>
       once(`m|${pool}|${mint}|${from}|${to}`, async () => {

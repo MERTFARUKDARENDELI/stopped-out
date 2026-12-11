@@ -26,7 +26,10 @@ export interface Fill {
 
 export interface Lot {
   mint: string;
+  /** The pool of the buy. */
   pool: string;
+  /** Every pool worth reading prices from, `pool` first. Only `pool` if left out. */
+  pools?: string[];
   buyTx: string;
   boughtAt: number;
   amount: number;

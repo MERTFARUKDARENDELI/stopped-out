@@ -24,7 +24,7 @@ const MIN_BUYS = 5;
 const MAX_BUYS = 200;
 const PER_WALLET = 10;
 const MIN_REPLAYED = 3;
-const AT_ONCE = 4;
+const AT_ONCE = 8;
 
 const DIR = "probe-output/study";
 const PICKED = `${DIR}/wallets.json`;
@@ -127,7 +127,7 @@ async function study(goal: number) {
       source: {
         walletTrades: async () => got,
         balances: (w) => cg.balances(w),
-        topPool: (m) => cg.topPool(m),
+        pools: (m) => cg.pools(m),
         tokenSymbols: async () => new Map(),
         candles: (...a) => cg.candles(...a),
         poolTrades: (...a) => cg.poolTrades(...a),
