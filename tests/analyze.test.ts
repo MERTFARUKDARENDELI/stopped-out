@@ -93,6 +93,15 @@ describe("analyze", () => {
     expect(s.deltaUsd).toBeGreaterThan(40);
     expect(r.summary).toHaveLength(10);
   });
+  it("counts a transaction once when CoinGecko lists its row twice", async () => {
+    const b = trade("b", BUY, SOL, "A", 1, 100, 100);
+    const once = await world().run();
+    const twice = await world({ trades: [b, b, trade("s", BUY + 900, "A", SOL, 100, 0.3, 30)] }).run();
+    expect(twice.positions).toHaveLength(1);
+    expect(twice.positions[0]).toMatchObject({ amount: 100, chainCheck: "match" });
+    expect(twice.positions[0].costUsd).toBeCloseTo(once.positions[0].costUsd);
+    expect(twice.summary).toEqual(once.summary);
+  });
   it("looks back 90 days when 30 days hold few buys", async () => {
     const w = world();
     await w.run();
