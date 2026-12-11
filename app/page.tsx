@@ -12,13 +12,6 @@ export default function Home() {
       </p>
       <Analyzer />
       <TryTrade />
-      <footer className="mt-16 border-t border-black/10 pt-6 text-sm opacity-70 dark:border-white/15">
-        Data provided by{" "}
-        <a className="underline" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
-          CoinGecko API
-        </a>
-        . Transactions checked against Solana. Not financial advice.
-      </footer>
     </main>
   );
 }
