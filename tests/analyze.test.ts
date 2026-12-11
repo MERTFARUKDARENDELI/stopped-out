@@ -30,7 +30,7 @@ function raw(sig: string, time: number, sol: number, a: number): RawTx {
   };
 }
 const prints: [number, number][] = [[60, 1], [400, 0.79], [405, 0.78], [900, 0.3]]; // after the buy
-function world(o: { trades?: ApiTrade[]; chain?: Record<string, RawTx | null | Error>; balances?: Balance[]; held?: Map<string, number> | Error } = {}) {
+function world(o: { trades?: ApiTrade[]; chain?: Record<string, RawTx | null | Error>; balances?: Balance[]; held?: Map<string, number> | Error; names?: Map<string, string> | Error } = {}) {
   const asked: number[] = [];
   const base = BUY - 30;
   const source: Source = {
@@ -43,6 +43,10 @@ function world(o: { trades?: ApiTrade[]; chain?: Record<string, RawTx | null | E
     },
     balances: async () => o.balances ?? [],
     topPool: async () => "P2",
+    tokenSymbols: async () => {
+      if (o.names instanceof Error) throw o.names;
+      return o.names ?? new Map();
+    },
     candles: async (_p, _m, q) => {
       const size = q.timeframe === "hour" ? 3600 : q.aggregate * 60;
       const by = new Map<number, Candle>();
@@ -122,6 +126,26 @@ describe("analyze", () => {
     expect(r.openNow).toEqual([expect.objectContaining({ symbol: "ABC", stopsHit: [10, 15, 20, 30, 40] })]);
     expect(r.openNow[0].nowUsd).toBeCloseTo(30);
     expect(r.openNow[0].changePct).toBeCloseTo(-70);
+  });
+});
+
+describe("what the page needs", () => {
+  it("names tokens that were sold", async () => {
+    const r = await world({ names: new Map([["A", "WOJAK"]]) }).run();
+    expect(r.positions[0].symbol).toBe("WOJAK");
+  });
+  it("shows the address when the name cannot be read", async () => {
+    const r = await world({ names: new Error("down") }).run();
+    expect(r.positions[0].symbol).toContain("…");
+  });
+  it("announces how many buys are coming before the first one", async () => {
+    const w = world();
+    const seen: string[] = [];
+    await analyze({
+      wallet: W, source: w.source, rpc: w.rpc, now: NOW,
+      onTotal: (n) => seen.push(`total ${n}`), onPosition: (x) => seen.push(x.mint),
+    });
+    expect(seen).toEqual(["total 1", "A"]);
   });
 });
 

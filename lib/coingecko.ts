@@ -192,6 +192,20 @@ export class CoinGecko {
     return r.data[0]?.attributes.address;
   }
 
+  /** Token symbols by address, including tokens nobody trades any more. */
+  async tokenSymbols(mints: string[]): Promise<Map<string, string>> {
+    const found = new Map<string, string>();
+    for (let i = 0; i < mints.length; i += 30) {
+      const list = mints.slice(i, i + 30).map(encodeURIComponent).join(",");
+      const r = await this.get<{ data: { attributes: { address: string; symbol: string | null } }[] }>(
+        `/onchain/networks/solana/tokens/multi/${list}`,
+        { include_inactive_source: true },
+      );
+      for (const { attributes: a } of r.data) if (a.symbol) found.set(a.address, a.symbol);
+    }
+    return found;
+  }
+
   async balances(wallet: string): Promise<Balance[]> {
     const r = await this.get<{ data: { attributes: { balances: Balance[] } } }>(
       `/onchain/wallets/${encodeURIComponent(wallet)}/balances`,

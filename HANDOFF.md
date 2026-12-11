@@ -21,6 +21,22 @@ Changing the shape of `Report` in `lib/analyze.ts` affects both: say so in the p
 | `lib/market.ts` | Prices for a token, cached during one analysis |
 | `lib/replay.ts` | Replays one buy with one stop. The core of the product |
 | `lib/analyze.ts` | Runs everything for one wallet and returns a `Report` |
+| `lib/stream.ts` | Sends an analysis line by line. `StreamEvent` is what the page receives |
+| `app/api/analyze/route.ts` | The endpoint the page calls |
+| `fixtures/sample.json` | A real analysis recorded on 11 Dec 2026, for working without keys |
+
+## Calling the analysis from a page
+
+`POST /api/analyze` with `{"wallet": "<address>"}`. Use `{"wallet": "sample"}` while building: it needs no keys.
+
+The answer is one JSON object per line (`StreamEvent` in `lib/stream.ts`):
+
+1. `total`: how many buys are coming
+2. `position`: one buy with its ten stop results, as soon as it is ready. Repeats
+3. `report`: the summary, open positions and what was left out
+4. `error` instead, if it stops: `busy` (try again later) or `failed`
+
+Before the stream starts it can answer 400 (`not_a_wallet`) or 503 (`not_configured`).
 
 ## In order
 
