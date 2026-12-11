@@ -15,7 +15,7 @@ const MAX_LOTS = 25;
 const FEW_BUYS = 5;
 const MIN_COST_USD = 1;
 
-export type Source = Pick<CoinGecko, "walletTrades" | "balances" | "topPool" | "candles" | "poolTrades">;
+export type Source = Pick<CoinGecko, "walletTrades" | "balances" | "topPool" | "tokenSymbols" | "candles" | "poolTrades">;
 export type Rpc = Pick<SolanaRpc, "transaction" | "tokenBalances">;
 
 export interface StopResult {
@@ -117,6 +117,8 @@ export async function analyze(o: {
   source: Source;
   rpc: Rpc;
   now: number;
+  /** Called once, with the number of buys about to be replayed. */
+  onTotal?: (count: number) => void;
   onPosition?: (p: Position) => void;
 }): Promise<Report> {
   const { wallet, source, rpc, now } = o;
@@ -192,6 +194,10 @@ export async function analyze(o: {
   const real = usable.filter((l) => l.costUsd >= MIN_COST_USD).sort((a, b) => b.boughtAt - a.boughtAt);
   exclude("over_limit", Math.max(0, real.length - MAX_LOTS));
   const chosen = real.slice(0, MAX_LOTS);
+  o.onTotal?.(chosen.length);
+
+  const names = await source.tokenSymbols([...new Set(chosen.map((l) => l.mint))]).catch(() => new Map<string, string>());
+  const symbolOf = (mint: string) => held.get(mint)?.symbol ?? names.get(mint) ?? `${mint.slice(0, 4)}…${mint.slice(-4)}`;
 
   const known = new Map(fills.filter((f) => f.pool).map((f) => [f.mint, f.pool]));
   const lookups = new Map<string, Promise<string | undefined>>();
@@ -243,7 +249,7 @@ export async function analyze(o: {
       }
       const soldUsd = lot.sells.reduce((s, x) => s + x.usd, 0);
       const position: Position = {
-        symbol: held.get(lot.mint)?.symbol ?? `${lot.mint.slice(0, 4)}…${lot.mint.slice(-4)}`,
+        symbol: symbolOf(lot.mint),
         mint: lot.mint,
         pool: lot.pool,
         boughtAt: iso(lot.boughtAt),
@@ -286,7 +292,7 @@ export async function analyze(o: {
     const nowUsd = mine.reduce((s, l) => s + l.open * price, 0);
     const mineP = positions.filter((p) => p.mint === mint && p.status !== "sold");
     openNow.push({
-      symbol: held.get(mint)?.symbol ?? mint.slice(0, 4),
+      symbol: symbolOf(mint),
       mint,
       costUsd,
       nowUsd,

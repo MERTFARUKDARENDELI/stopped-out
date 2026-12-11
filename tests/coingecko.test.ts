@@ -56,6 +56,20 @@ describe("CoinGecko client", () => {
     expect(cg.calls).toBe(2);
   });
 
+  it("reads token names thirty at a time", async () => {
+    const urls: string[] = [];
+    const cg = new CoinGecko({
+      apiKey: "k", minGapMs: 0, sleep: async () => {},
+      fetch: (async (u: URL) => {
+        urls.push(u.pathname);
+        const mints = decodeURIComponent(u.pathname.split("/").at(-1)!).split(",");
+        return Response.json({ data: mints.map((m) => ({ attributes: { address: m, symbol: `S${m}` } })) });
+      }) as unknown as typeof fetch,
+    });
+    const r = await cg.tokenSymbols(Array.from({ length: 31 }, (_, i) => `m${i}`));
+    expect(urls).toHaveLength(2);
+    expect(r.get("m30")).toBe("Sm30");
+  });
   it("survives a connection that stays down for several tries", async () => {
     let tries = 0;
     const cg = new CoinGecko({
