@@ -21,6 +21,14 @@ export const TRADE_DAILY_LIMIT = 300;
 export const STOP_VISITOR_LIMIT = 60;
 export const STOP_DAILY_LIMIT = 1_000;
 /**
+ * Analyses that may run at the same moment, on the whole site. They share 500 CoinGecko calls a minute
+ * and Vercel stops each one after 300 seconds, so with too many at once none of them would finish.
+ */
+export const AT_ONCE = 6;
+/** If an analysis dies without saying so, its place is free again after this. */
+const PLACE_SECONDS = 330;
+
+/**
  * CoinGecko calls a day for everything together. Our plan has 500,000 a month. The limits above
  * count requests; this counts what they really cost.
  */
@@ -101,14 +109,25 @@ export async function handleAnalyze(request: Request, { store, run }: Deps): Pro
   const kept = parse(await store.get(key));
   if (kept) return replay(kept);
 
-  const refused = await overLimit(request, store, "analyze", VISITOR_LIMIT, DAILY_LIMIT);
-  if (refused) return refused;
+  const leave = () => store.hit("running", PLACE_SECONDS, -1);
+  const refused =
+    (await store.hit("running", PLACE_SECONDS)) > AT_ONCE
+      ? refuse(503, "busy", 60)
+      : await overLimit(request, store, "analyze", VISITOR_LIMIT, DAILY_LIMIT);
+  if (refused) {
+    await leave();
+    return refused;
+  }
 
   return stream(async (on) => {
-    const report = await run(wallet, on, spentFrom(store));
-    const gaps = report.excluded.some((x) => x.reason === "no_data" || x.reason === "unreadable");
-    if (!gaps) await store.set(key, JSON.stringify(report), KEEP);
-    return report;
+    try {
+      const report = await run(wallet, on, spentFrom(store));
+      const gaps = report.excluded.some((x) => x.reason === "no_data" || x.reason === "unreadable");
+      if (!gaps) await store.set(key, JSON.stringify(report), KEEP);
+      return report;
+    } finally {
+      await leave();
+    }
   });
 }
 

@@ -112,11 +112,12 @@ interface RpcOptions {
   sleep?: (ms: number) => Promise<void>;
   /** 110 ms keeps us under Helius's 10 requests a second. */
   minGapMs?: number;
+  /** When the next request may start. Clients that share one keep the pace together. */
+  pace?: { next: number };
 }
 
 export class SolanaRpc {
   calls = 0;
-  private nextSlot = 0;
   private readonly o: Required<RpcOptions>;
 
   constructor(o: RpcOptions) {
@@ -124,6 +125,7 @@ export class SolanaRpc {
       fetch: (...a) => fetch(...a),
       sleep: (ms) => new Promise((r) => setTimeout(r, ms)),
       minGapMs: 110,
+      pace: { next: 0 },
       ...o,
     };
   }
@@ -184,8 +186,8 @@ export class SolanaRpc {
     const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method, params });
     for (let attempt = 0; ; attempt++) {
       const now = Date.now();
-      const at = Math.max(now, this.nextSlot);
-      this.nextSlot = at + this.o.minGapMs;
+      const at = Math.max(now, this.o.pace.next);
+      this.o.pace.next = at + this.o.minGapMs;
       if (at > now) await this.o.sleep(at - now);
       this.calls++;
       let problem: string;

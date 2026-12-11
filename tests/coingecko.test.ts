@@ -113,6 +113,18 @@ describe("CoinGecko client", () => {
   });
 });
 
+it("keeps one pace for every client that shares it", async () => {
+  const waits: number[] = [];
+  const pace = { next: 0 };
+  const client = () =>
+    new CoinGecko({
+      apiKey: KEY, minGapMs: 1_000, pace, sleep: async (ms) => void waits.push(ms),
+      fetch: (async () => Response.json({})) as unknown as typeof fetch,
+    });
+  await Promise.all([client().get("/a"), client().get("/b"), client().get("/c")]);
+  expect(waits.map((w) => Math.round(w / 1_000))).toEqual([1, 2]);
+});
+
 describe("price", () => {
   const answer = (usd: string | null) => Response.json({ data: { attributes: { token_prices: { M: usd } } } });
   it("reads the dollar price", async () => {
