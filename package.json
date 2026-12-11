@@ -14,7 +14,8 @@
     "verify": "node scripts/verify.ts",
     "study": "node --env-file=.env.local scripts/study.ts",
     "study:pick": "node scripts/study.ts pick",
-    "analyze": "node --env-file=.env.local scripts/analyze.ts"
+    "analyze": "node --env-file=.env.local scripts/analyze.ts",
+    "quota": "node --env-file=.env.local scripts/quota.ts"
   },
   "dependencies": {
     "next": "16.5.1",

@@ -52,6 +52,12 @@ Analyze a wallet from the command line:
 npm run analyze -- <wallet address>
 ```
 
+See how much of the CoinGecko key's monthly quota is left, and whether it lasts while the site is open:
+
+```bash
+npm run quota
+```
+
 Check our recorded sample against Solana itself. This needs no keys:
 
 ```bash
