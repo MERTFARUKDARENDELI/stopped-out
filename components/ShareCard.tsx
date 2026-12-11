@@ -46,7 +46,7 @@ function draw(s: Summary, isSample: boolean): HTMLCanvasElement {
 }
 
 export function ShareCard({ summary, isSample }: { summary: Summary; isSample: boolean }) {
-  const [copied, setCopied] = useState(false);
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
   const text = `${isSample ? "Sample wallet: " : ""}${verdict(summary)} Replayed with Stopped Out: https://${SITE}`;
 
   return (
@@ -77,12 +77,15 @@ export function ShareCard({ summary, isSample }: { summary: Summary; isSample: b
           type="button"
           className="rounded-lg border border-black/20 px-3 py-2 dark:border-white/25"
           onClick={async () => {
-            await navigator.clipboard.writeText(text).catch(() => undefined);
-            setCopied(true);
-            setTimeout(() => setCopied(false), 2000);
+            const ok = await navigator.clipboard.writeText(text).then(
+              () => true,
+              () => false,
+            );
+            setCopied(ok ? "yes" : "no");
+            setTimeout(() => setCopied(null), 2000);
           }}
         >
-          {copied ? "Copied" : "Copy text"}
+          {copied === "yes" ? "Copied" : copied === "no" ? "Could not copy" : "Copy text"}
         </button>
         <a className="rounded-lg border border-black/20 px-3 py-2 dark:border-white/25" href={`https://x.com/intent/post?text=${encodeURIComponent(text)}`} target="_blank" rel="noopener noreferrer">
           Post on X

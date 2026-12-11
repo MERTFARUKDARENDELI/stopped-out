@@ -10,7 +10,9 @@ type Step =
   | { at: "price"; signer: Signer }
   | { at: "working"; what: string }
   | { at: "confirm"; ready: ReadyStop }
-  | { at: "placed"; tx: string; confirmed: boolean };
+  | { at: "placed"; tx: string; confirmed: boolean }
+  /** The order may exist. The button stays hidden: the visitor checks jup.ag instead. */
+  | { at: "unsure" };
 
 const fail = (e: unknown) => stopError(e instanceof StopError ? e.code : "failed");
 
@@ -18,7 +20,7 @@ const fail = (e: unknown) => stopError(e instanceof StopError ? e.code : "failed
  * "Set this stop" for one token the analyzed wallet still holds. The visitor picks the price; we
  * never suggest one. Only the analyzed wallet itself can sign.
  */
-export function SetStop({ wallet, mint, symbol }: { wallet: string; mint: string; symbol: string }) {
+export function SetStop({ wallet, mint, symbol, priceUsd }: { wallet: string; mint: string; symbol: string; priceUsd: number }) {
   const [step, setStep] = useState<Step>({ at: "closed" });
   const [wallets, setWallets] = useState<StandardWallet[]>([]);
   const [stopPrice, setStopPrice] = useState("");
@@ -69,7 +71,7 @@ export function SetStop({ wallet, mint, symbol }: { wallet: string; mint: string
       const code = e instanceof StopError ? e.code : "failed";
       setError(fail(e));
       // After "unsure" the order may exist: never offer the same button again.
-      setStep(code === "unsure" ? { at: "closed" } : code === "sign_in_again" ? { at: "price", signer: ready.signer } : { at: "confirm", ready });
+      setStep(code === "unsure" ? { at: "unsure" } : code === "sign_in_again" ? { at: "price", signer: ready.signer } : { at: "confirm", ready });
     }
   }
 
@@ -124,6 +126,7 @@ export function SetStop({ wallet, mint, symbol }: { wallet: string; mint: string
               className="mt-1 w-48 rounded-lg border border-black/20 bg-transparent px-3 py-1.5 dark:border-white/25"
             />
           </label>
+          <span className="block pb-2 opacity-70">Price when we looked: {price(priceUsd)}. It can be 15 minutes old.</span>
           <button type="submit" className={button}>
             Continue
           </button>

@@ -12,6 +12,7 @@ import {
   ruleKey,
   signedUsd,
   solscanToken,
+  stopSale,
   solscanTx,
   usd,
   when,
@@ -52,7 +53,7 @@ export function OpenNow({ items, wallet }: { items: ReportHead["openNow"]; walle
               {usd(t.costUsd)} → {usd(t.nowUsd)} <span className={t.changePct < 0 ? "text-rose-600 dark:text-rose-400" : ""}>({pct(t.changePct)})</span>
             </span>
             <span className="w-full text-sm opacity-80">{openNowLine(t.stopsHit)}</span>
-            {wallet ? <SetStop wallet={wallet} mint={t.mint} symbol={t.symbol} /> : null}
+            {wallet ? <SetStop wallet={wallet} mint={t.mint} symbol={t.symbol} priceUsd={t.priceUsd} /> : null}
           </li>
         ))}
       </ul>
@@ -100,8 +101,8 @@ export function StopTable({ summary, picked, onPick }: { summary: Summary[]; pic
                         >
                           <span className="block font-medium tabular-nums">{signedUsd(s.deltaUsd)}</span>
                           <span className="block text-xs opacity-70">
-                            {s.saved} saved · {s.tooEarly} too early · {s.untouched} untouched
-                            {s.unknown ? ` · ${s.unknown} can't tell` : ""}
+                            {RESULT_NAME.saved} {s.saved} · {RESULT_NAME.too_early} {s.tooEarly} · {RESULT_NAME.untouched} {s.untouched}
+                            {s.unknown ? ` · ${RESULT_NAME.unknown} ${s.unknown}` : ""}
                           </span>
                         </button>
                       ) : (
@@ -190,9 +191,7 @@ export function BuyRow({ p, picked, isSample }: { p: Position; picked: string; i
           {r ? (
             <p>
               {KIND_NAME[kind as Kind]} −{stop}% stop: <strong>{RESULT_NAME[r.result]}</strong>
-              {r.fillUsd !== undefined ? `. It would have sold for ${usd(r.fillUsd)}` : ""}
-              {r.triggeredAt ? ` on ${when(r.triggeredAt)}` : ""}
-              {r.why ? `. ${WHY[r.why] ?? ""}` : "."}
+              {r.why ? `. ${WHY[r.why] ?? ""}` : "."} {r.fillUsd !== undefined ? stopSale(r, r.fillUsd) : null}
             </p>
           ) : null}
           <PriceChart p={p} kind={kind as Kind} stop={Number(stop)} />

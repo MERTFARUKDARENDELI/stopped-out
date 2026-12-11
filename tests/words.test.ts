@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Summary } from "../lib/analyze.ts";
-import { RESULT_NAME, openNowLine, readLines, signedUsd, verdict } from "../components/words.ts";
+import { RESULT_NAME, openNowLine, price, readLines, signedUsd, stopSale, tradeError, verdict } from "../components/words.ts";
 
 const s = (o: Partial<Summary>): Summary => ({ kind: "fixed", stop: 20, deltaUsd: 0, saved: 0, tooEarly: 0, untouched: 0, unknown: 0, ...o });
 
@@ -31,6 +31,24 @@ describe("page words", () => {
     );
     expect(signedUsd(-0.004)).toBe("$0.00");
     expect(signedUsd(-3.2)).toBe("−$3.20");
+  });
+
+  it("writes tiny prices without an exponent", () => {
+    expect(price(1.234e-10)).toBe("$0.0000000001234");
+    expect(price(0.004983913)).toBe("$0.004984");
+    expect(price(9.002922311045553e-5)).toBe("$0.00009003");
+    expect(price(12.5)).toBe("$12.50");
+  });
+
+  it("names money from earlier sales so the total adds up", () => {
+    expect(stopSale({ soldBeforeUsd: 6.398381 }, 27.630810, "")).toBe(
+      "You had already got $6.40 from selling part of it. The stop would have sold the rest for $27.63: $34.03 in all.",
+    );
+    expect(stopSale({ soldBeforeUsd: 0 }, 36.53, "")).toBe("It would have sold for $36.53.");
+  });
+
+  it("gives the trade limit its own words", () => {
+    expect(tradeError("too_many")).toBe("You have tried 30 trades this hour. Try later.");
   });
 
   it("lists the stops an open token has fallen through", () => {
