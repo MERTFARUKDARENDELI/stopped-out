@@ -55,6 +55,20 @@ Before the stream starts it can answer:
 
 An answer is kept for 15 minutes; asking again in that time is instant and free.
 
+## What the page shows
+
+**Names of the results.** Everywhere on the page: `saved` is "Saved you", `too_early` is "Sold too early", `untouched` is
+"Never touched" and `unknown` is "Can't tell".
+
+**`chainCheck: "corrected"`.** CoinGecko and Solana did not agree on what was bought or sold, so we used what Solana
+recorded. These buys count like any other: do not hide them and do not show "Can't tell". A transaction we could not read
+from Solana at all is not counted; it is in `excluded` as `unreadable`. "Can't tell" means only `unknown`.
+
+**The sample wallet** belongs to somebody we do not know. Call it "Sample wallet", do not show its address or link to its
+own transactions (`buyTx`), and do not use it in the video. The video needs a wallet whose owner said yes.
+
+**Comparing with the study.** Show that part only when `crowd` is not null. Today it is always null.
+
 ## Calling "Try one trade"
 
 `POST /api/trade` with `{"mint", "boughtAt", "soldAt", "usd"}`. Times are unix seconds (`Date.parse(...) / 1000`);
