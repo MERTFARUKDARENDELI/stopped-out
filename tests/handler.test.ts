@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Position, Report } from "../lib/analyze.ts";
-import { AT_ONCE, DAILY_CALLS, DAILY_LIMIT, TRADE_VISITOR_LIMIT, VISITOR_LIMIT, handleAnalyze, handleTrade } from "../lib/handler.ts";
+import { AT_ONCE, AT_ONCE_EACH, DAILY_CALLS, DAILY_LIMIT, TRADE_VISITOR_LIMIT, VISITOR_LIMIT, handleAnalyze, handleTrade } from "../lib/handler.ts";
 import { MemoryStore } from "../lib/store.ts";
 import type { StreamEvent } from "../lib/stream.ts";
 import { TradeError, type TriedTrade } from "../lib/trade.ts";
@@ -151,6 +151,12 @@ describe("many at once", () => {
     expect((await ask(addresses[30], "2.2.2.2")).status).toBe(200);
     expect((await ask(addresses[31], "3.3.3.3")).status).toBe(503);
     quiet.mockRestore();
+  });
+  it("does not let one visitor take every place", async () => {
+    const { ask } = slow();
+    for (let i = 0; i < AT_ONCE_EACH; i++) expect((await ask(addresses[i], "1.1.1.1")).status).toBe(200);
+    expect((await ask(addresses[30], "1.1.1.1")).status).toBe(503);
+    expect((await ask(addresses[30], "2.2.2.2")).status).toBe(200);
   });
   it("makes room when a visitor is over the limit", async () => {
     const { ask, open } = slow();
