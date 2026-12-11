@@ -129,6 +129,17 @@ describe("analyze", () => {
   });
 });
 
+describe("checking ourselves on real sales", () => {
+  it("compares each real sale with our guess, only when asked", async () => {
+    const w = world();
+    const r = await analyze({ wallet: W, source: w.source, rpc: w.rpc, now: NOW, checkSells: true });
+    // The sale made $0.30 a token and so did the trade before it, so only our 1% cost is left.
+    expect(r.sellErrors).toHaveLength(1);
+    expect(r.sellErrors![0]).toBeCloseTo(-1);
+    expect((await w.run()).sellErrors).toBeUndefined();
+  });
+});
+
 describe("what the page needs", () => {
   it("lets the caller choose which buys to replay", async () => {
     const w = world();

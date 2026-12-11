@@ -40,6 +40,11 @@ For all ten stops we report the same, plus:
 
 We publish the result whichever way it comes out. We do not call any stop the best. We do not show wallet addresses.
 
+## How we check ourselves
+
+- Every transaction is read from Solana. We report how many matched CoinGecko's record and how many we corrected.
+- We test our pricing on the wallets' real sales. For each one we pretend a stop was hit by the trade just before it, price that stop the usual way, and compare with what the sale really made. We report the middle error and how often we were within 2% and 5%.
+
 ## What this cannot show
 
 - It covers about one month. Another month could look different.

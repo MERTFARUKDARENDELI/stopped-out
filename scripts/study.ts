@@ -38,11 +38,22 @@ async function pick() {
   if (existsSync(PICKED)) return console.log(`Already drawn: ${PICKED}`);
   const rpc = new SolanaRpc({ url: "https://api.mainnet-beta.solana.com", minGapMs: 1_500 });
 
-  /** The first slot at or after `slot` that has what we ask for. Some slots have no block. */
+  /**
+   * Asks about the first slot at or after `slot` that has a block. Only "there is no block here" moves
+   * on to the next slot. A bad connection must not, or a second draw would give other wallets.
+   */
   async function near<T>(slot: number, ask: (slot: number) => Promise<T | null>): Promise<T> {
-    for (let i = 0; i < 12; i++) {
-      const got = await ask(slot + i).catch(() => null);
-      if (got !== null) return got;
+    let problems = 0;
+    for (let s = slot; s < slot + 50; ) {
+      try {
+        const got = await ask(s);
+        if (got !== null) return got;
+        s++;
+      } catch (e) {
+        if (/-3200[479]/.test(String(e))) s++;
+        else if (++problems === 8) throw e;
+        else await new Promise((r) => setTimeout(r, 15_000));
+      }
     }
     throw new Error(`No block near slot ${slot}`);
   }
@@ -121,13 +132,14 @@ async function study(goal: number) {
         candles: (...a) => cg.candles(...a),
         poolTrades: (...a) => cg.poolTrades(...a),
       },
+      checkSells: true,
       choose: (lots) => pickSome(lots, PER_WALLET, seeded(`${SEED}-${wallet}`)),
     });
     const lost = report.excluded.find((x) => x.reason === "no_data")?.count ?? 0;
     if (lost) return { wallet, status: "failed", buys, why: `${lost} buys without data` };
     if (report.positions.length < MIN_REPLAYED) return { wallet, status: "thin", buys };
     const positions = report.positions.map((p): Position => ({ ...p, candles: [] }));
-    return { wallet, status: "used", buys, positions };
+    return { wallet, status: "used", buys, positions, chain: report.chain, sellErrors: report.sellErrors ?? [] };
   }
 
   const started = Date.now();

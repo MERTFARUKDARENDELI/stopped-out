@@ -59,9 +59,9 @@ const median = (xs: number[]) => xs.toSorted((a, b) => a - b)[Math.floor(xs.leng
 
 /**
  * Drops prices the trades before and after do not confirm. A real crash stays, because the
- * trades after it are low too. `open` is the price before the first trade.
+ * trades after it are low too. `open` is the price before the first trade, when it is known.
  */
-export function confirmed(prints: Print[], open: number): Print[] {
+export function confirmed(prints: Print[], open = median(prints.map((p) => p.price))): Print[] {
   return prints.filter((p, i) => {
     const before = prints.slice(Math.max(0, i - 5), i).map((x) => x.price);
     const after = prints.slice(i + 1, i + 6).map((x) => x.price);

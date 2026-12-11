@@ -40,9 +40,7 @@ const iso = (t: number) => new Date(t * 1000).toISOString();
 type Where = { market: Market; pool: string; mint: string };
 
 async function real({ market, pool, mint }: Where, from: number, to: number): Promise<Print[]> {
-  const { prints } = await market.trades(pool, mint, from, to);
-  const prices = prints.map((p) => p.price).sort((a, b) => a - b);
-  return confirmed(prints, prices[Math.floor(prices.length / 2)]);
+  return confirmed((await market.trades(pool, mint, from, to)).prints);
 }
 
 /** The newest real trade of the last hour. A pool's price does not move between trades. */

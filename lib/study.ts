@@ -1,5 +1,6 @@
-import type { Position, StopResult } from "./analyze.ts";
+import type { Position, Report, StopResult } from "./analyze.ts";
 import { CASH } from "./positions.ts";
+import { summarizeSells, type SellCheck } from "./proof.ts";
 import { readTx, type RawTx } from "./solana.ts";
 
 /** The Stop-Loss Study. STUDY.md says why each rule is what it is. */
@@ -46,7 +47,12 @@ export function buyersIn(txs: RawTx[]): string[] {
 }
 
 export type StudyWallet =
-  | { status: "used"; positions: Pick<Position, "mint" | "costUsd" | "perStop">[] }
+  | {
+      status: "used";
+      positions: Pick<Position, "mint" | "costUsd" | "perStop">[];
+      chain: Report["chain"];
+      sellErrors: number[];
+    }
   /** few: under 5 buys. bot: over 200. thin: under 3 buys could be replayed. failed: could not be read. */
   | { status: "few" | "bot" | "thin" | "failed" };
 
@@ -76,6 +82,10 @@ export interface StudySummary {
   wallets: number;
   buys: number;
   tokens: number;
+  /** Transactions compared with their Solana record. */
+  chain: Report["chain"];
+  /** Our pricing tested on real sales. */
+  sells: SellCheck;
   rules: StudyRule[];
 }
 
@@ -98,6 +108,7 @@ export function summarize(wallets: StudyWallet[]): StudySummary {
   const count = (status: StudyWallet["status"]) => wallets.filter((w) => w.status === status).length;
   const used = wallets.filter((w) => w.status === "used");
   const all = used.flatMap((w) => w.positions);
+  const sum = (of: (w: (typeof used)[number]) => number) => used.reduce((s, w) => s + of(w), 0);
 
   const rules = (["fixed", "trailing"] as const).flatMap((kind) =>
     [10, 15, 20, 30, 40].map((stop): StudyRule => {
@@ -137,6 +148,12 @@ export function summarize(wallets: StudyWallet[]): StudySummary {
     wallets: used.length,
     buys: all.length,
     tokens: new Set(all.map((p) => p.mint)).size,
+    chain: {
+      read: sum((w) => w.chain.read),
+      matched: sum((w) => w.chain.matched),
+      corrected: sum((w) => w.chain.corrected),
+    },
+    sells: summarizeSells(used.flatMap((w) => w.sellErrors)),
     rules,
   };
 }
