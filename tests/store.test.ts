@@ -81,3 +81,14 @@ describe("withFallback", () => {
     quiet.mockRestore();
   });
 });
+
+it("logs why the database failed, and never which key", async () => {
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const main = new RedisStore({
+    url: "https://db.example", token: "TOKEN",
+    fetch: (async () => Response.json([{ error: "NOPERM no access to key visitor:abc" }])) as unknown as typeof fetch,
+  });
+  await withFallback(main, new MemoryStore()).hit("visitor:abc", 10);
+  expect(log.mock.calls).toEqual([["store failed:", "Redis refused a command: NOPERM"]]);
+  log.mockRestore();
+});

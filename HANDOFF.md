@@ -18,6 +18,8 @@ Changing the shape of `Report` in `lib/analyze.ts` affects both: say so in the p
 | `lib/coingecko.ts` | CoinGecko API: wallet trades, pool trades, candles, balances. Retries and rate limit |
 | `lib/solana.ts` | Reads a transaction from Solana and what it changed in the wallet |
 | `lib/positions.ts` | Matches buys with sells |
+| `lib/stop.ts`, `lib/jupiter.ts` | Stop order at Jupiter, server side |
+| `lib/wallet.ts` | Stop order in the browser: finds the visitor's wallet and asks it to sign |
 | `lib/market.ts` | Prices for a token, cached during one analysis |
 | `lib/replay.ts` | Replays one buy with one stop. The core of the product |
 | `lib/analyze.ts` | Runs everything for one wallet and returns a `Report` |
@@ -68,6 +70,33 @@ make this buy, so show `entryTx` as "the real trade we took the price from", nev
 | 429 | `too_many`, `daily_limit` | As above |
 | 502, 503 | `failed`, `busy`, `not_configured` | Try again later |
 
+## "Set this stop"
+
+For a token in `openNow`. Everything is in `lib/wallet.ts`, which runs in the browser; no package to install.
+
+1. `findWallets(setWallets)` in an effect: the list of wallets to show (`name`, `icon`). Returns the clean-up function
+2. On a click, `const signer = await openWallet(wallet)`. Offer the button only if `signer.address` is the analyzed wallet
+3. `const ready = await prepareStop({ signer, mint, stopPriceUsd })`. The wallet asks to sign a message. Nothing moves yet
+4. Show the summary below with a "Place the stop" button
+5. `const { tx } = await placeStop(ready)`. The wallet asks to sign, the tokens move and the order starts
+
+Summary: "Sell all {tokens} {symbol} (about ${valueUsd}) if the price falls to ${stopPriceUsd}. Now it is ${nowUsd}.
+Your tokens move to a vault at Jupiter until then. After 7 days without a sale they come back. In a fast fall the sale can
+be up to 20% below the stop price, or not happen at all. See or cancel it on jup.ag." Never suggest a stop price ourselves.
+
+Both functions throw `StopError`. Its `code`:
+
+| `code` | Show |
+| --- | --- |
+| `cancelled` | Nothing. The visitor closed the wallet |
+| `unsure` | We did not get an answer. Check your orders on jup.ag **before trying again** |
+| `sign_in_again` | That took too long. Start again (step 3) |
+| `not_below_price` | The stop must be below the price now |
+| `too_small` | Jupiter takes orders from $10 |
+| `no_tokens`, `no_account`, `no_price` | This wallet does not hold the token; no Solana account; no price now |
+| `refused` | Jupiter does not accept an order for this token |
+| anything else | Try again later, or set it on jup.ag |
+
 ## Numbers for the Study and Proof pages
 
 Both come from `fixtures/study.json`, which appears when the study has finished (`StudySummary` in `lib/study.ts`):
@@ -85,7 +114,7 @@ Mert + Claude:
 3. Cache and visitor limits
 4. The Stop-Loss Study
 5. `npm run verify` and the numbers on the Proof page
-6. Stop order through Jupiter. If it does not work by Sunday 18:00, link to Jupiter instead
+6. Stop order through Jupiter: coded, not yet tried with a real wallet. If that fails by Sunday 18:00, link to Jupiter instead
 7. Security pass, load test, README
 
 Tarık:

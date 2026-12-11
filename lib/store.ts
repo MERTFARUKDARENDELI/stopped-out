@@ -49,6 +49,9 @@ export class MemoryStore implements Store {
   }
 }
 
+/** Says what went wrong without naming a key or an address, so its message may be logged. */
+export class StoreError extends Error {}
+
 /** Upstash Redis over its REST API. */
 export class RedisStore implements Store {
   private readonly url: string;
@@ -82,9 +85,12 @@ export class RedisStore implements Store {
       body: JSON.stringify(commands),
       signal: AbortSignal.timeout(3_000),
     });
-    if (!res.ok) throw new Error(`Redis status ${res.status}`);
+    if (!res.ok) throw new StoreError(`Redis status ${res.status}`);
     const replies = (await res.json()) as { result?: unknown; error?: string }[];
-    if (!Array.isArray(replies) || replies.some((r) => r.error !== undefined)) throw new Error("Redis refused a command");
+    if (!Array.isArray(replies)) throw new StoreError("Redis answered with something else");
+    const error = replies.find((r) => r.error !== undefined)?.error;
+    // Only the code Redis starts an error with, such as NOPERM: the rest may name a key.
+    if (error !== undefined) throw new StoreError(`Redis refused a command: ${/^[A-Z]+\b/.exec(error)?.[0] ?? "no code"}`);
     return replies.map((r) => r.result);
   }
 }
@@ -95,7 +101,7 @@ export function withFallback(main: Store, spare: Store): Store {
     try {
       return await a();
     } catch (e) {
-      console.error("store failed:", e instanceof Error ? e.name : "unknown");
+      console.error("store failed:", e instanceof StoreError ? e.message : e instanceof Error ? e.name : "unknown");
       return b();
     }
   };

@@ -112,3 +112,15 @@ describe("CoinGecko client", () => {
     expect(cg.calls).toBe(1);
   });
 });
+
+describe("price", () => {
+  const answer = (usd: string | null) => Response.json({ data: { attributes: { token_prices: { M: usd } } } });
+  it("reads the dollar price", async () => {
+    const { cg, urls } = fake([answer("0.5")]);
+    expect(await cg.price("M")).toBe(0.5);
+    expect(urls[0].pathname).toBe("/api/v3/onchain/simple/networks/solana/token_price/M");
+  });
+  it("is null, never zero, without one", async () => {
+    expect(await fake([answer(null)]).cg.price("M")).toBeNull();
+  });
+});
