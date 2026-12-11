@@ -30,7 +30,7 @@ Changing the shape of `Report` in `lib/analyze.ts` affects both: say so in the p
 | `lib/proof.ts`, `scripts/verify.ts` | Checks our own results. `npm run verify` needs no keys |
 | `lib/handler.ts` | Checks the request, the cache and the visitor limits before an analysis starts |
 | `lib/store.ts` | Upstash Redis, or memory when it is not set up |
-| `fixtures/sample.json` | A real analysis recorded on 11 Dec 2026, for working without keys |
+| `fixtures/sample.json` | A real analysis recorded on 11 Dec 2026 (25 buys), for working without keys |
 
 ## Calling the analysis from a page
 
@@ -64,6 +64,11 @@ An answer is kept for 15 minutes; asking again in that time is instant and free.
 recorded. These buys count like any other: do not hide them and do not show "Can't tell". A transaction we could not read
 from Solana at all is not counted; it is in `excluded` as `unreadable`. "Can't tell" means only `unknown`.
 
+**The stop's sale.** A wallet may sell part of a buy before the stop. `soldBeforeUsd` is what it had already got, and
+`fillUsd` is what the stop gets for the rest. When `soldBeforeUsd` is above zero say both, or the numbers look wrong: "You had
+already got $15.81 from selling part of it. The stop would have sold the rest for $5.49: $21.30 in all." That total minus
+`actualUsd` is `deltaUsd`. On the chart the sale is at `fillPrice`; never divide `fillUsd` by `amount`.
+
 **The sample wallet** belongs to somebody we do not know. Call it "Sample wallet", do not show its address or link to its
 own transactions (`buyTx`), and do not use it in the video. The video needs a wallet whose owner said yes.
 
@@ -82,7 +87,8 @@ make this buy, so show `entryTx` as "the real trade we took the price from", nev
 | 400 | `bad_trade` | `field` says which box is wrong: `mint`, `boughtAt` (last 90 days), `soldAt` or `usd` |
 | 404 | `no_pool` | CoinGecko does not know this token |
 | 404 | `no_price_then` | We found no trade of this token around that time |
-| 429 | `too_many`, `daily_limit` | As above |
+| 429 | `too_many` | You have tried 30 trades this hour. Try later |
+| 429 | `daily_limit` | As above |
 | 502, 503 | `failed`, `busy`, `not_configured` | Try again later |
 
 ## "Set this stop"
@@ -92,6 +98,7 @@ For a token in `openNow`. Everything is in `lib/wallet.ts`, which runs in the br
 1. `findWallets(setWallets)` in an effect: the list of wallets to show (`name`, `icon`). Returns the clean-up function
 2. On a click, `const signer = await openWallet(wallet)`. Offer the button only if `signer.address` is the analyzed wallet
 3. `const ready = await prepareStop({ signer, mint, stopPriceUsd })`. The wallet asks to sign a message. Nothing moves yet
+   Next to the price box show `priceUsd` from `openNow` as "Price when we looked"; it can be 15 minutes old
 4. Show the summary below with a "Place the stop" button
 5. `const { tx } = await placeStop(ready)`. The wallet asks to sign, the tokens move and the order starts
 
@@ -114,10 +121,13 @@ Both functions throw `StopError`. Its `code`:
 
 ## Numbers for the Study and Proof pages
 
-Both come from `fixtures/study.json`, which appears when the study has finished (`StudySummary` in `lib/study.ts`):
+Both come from `fixtures/study.json` (`StudySummary` in `lib/study.ts`). The study is finished; `STUDY.md` has the result in words:
 
 - Study page: `screened`, `wallets`, `buys`, `tokens` and `rules`. The main number is the fixed 20% rule's `helpedPct`.
-- Proof page: `chain` (transactions compared with Solana) and `sells` (our pricing tested on real sales), plus
+  Always show `hurt`, `same` and the range (`helpedLow` to `helpedHigh`) next to it, and keep the stops in their order: no
+  ranking, no "best".
+- Proof page: `chain` (transactions compared with Solana) and `sells` (our pricing tested on real sales; show it even though
+  it is not perfect), plus
   the command `npm run verify`.
 
 ## Publishing

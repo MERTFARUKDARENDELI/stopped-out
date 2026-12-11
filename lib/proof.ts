@@ -82,6 +82,11 @@ export async function checkReport(
       problems.push(`${p.buyTx}: the wallet got another amount of ${p.symbol}`);
     }
 
+    for (const [stop, r] of Object.entries(p.perStop)) {
+      if (r.fillUsd === undefined || r.soldBeforeUsd === undefined || p.actualUsd === null) continue;
+      if (Math.abs(r.soldBeforeUsd + r.fillUsd - p.actualUsd - r.deltaUsd) > 0.01) problems.push(`${p.buyTx} ${stop}: the dollars do not add up`);
+    }
+
     const seen = new Set<string>();
     for (const r of Object.values(p.perStop)) {
       if (!r.fillTx || !r.triggeredAt || seen.has(r.fillTx + r.triggeredAt)) continue;

@@ -17,7 +17,13 @@ It does not name a best stop and does not predict anything. It shows what would 
 No wallet? Try one trade: give a token, a time and an amount. Holding something now? Set a real stop-loss through
 Jupiter, signed by your own wallet.
 
-**Live:** https://stopped-out.vercel.app · How we test stop-losses on hundreds of wallets: [STUDY.md](STUDY.md)
+**Live:** https://stopped-out.vercel.app
+
+## What we found
+
+We tested 2,559 real buys from 300 random wallets. With a fixed 20% stop, **46% of the wallets would have more money, 37%
+less and 17% the same**. The likely range for the first number is 40% to 51%, so it could be more or less than half. We
+wrote the method down before we saw the result: [STUDY.md](STUDY.md).
 
 > Being built for the Long Tail hackathon (CoinGecko API × Superteam). The engine works; the pages are next.
 
