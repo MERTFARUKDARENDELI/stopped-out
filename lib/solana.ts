@@ -147,6 +147,28 @@ export class SolanaRpc {
     return held;
   }
 
+  slot(): Promise<number | null> {
+    return this.call("getSlot", []);
+  }
+
+  /** Fails for a slot without a block. */
+  blockTime(slot: number): Promise<number | null> {
+    return this.call("getBlockTime", [slot]);
+  }
+
+  /** Every transaction of one block. Fails for a slot without a block. */
+  async block(slot: number): Promise<RawTx[]> {
+    const b = await this.call<{
+      blockTime: number | null;
+      transactions: { transaction: { signatures: string[]; accountKeys: { pubkey: string }[] }; meta: RawTx["meta"] }[];
+    }>("getBlock", [slot, { encoding: "json", transactionDetails: "accounts", rewards: false, maxSupportedTransactionVersion: 1 }]);
+    return (b?.transactions ?? []).map(({ transaction: t, meta }) => ({
+      blockTime: b!.blockTime,
+      transaction: { signatures: t.signatures, message: { accountKeys: t.accountKeys } },
+      meta,
+    }));
+  }
+
   private async call<T>(method: string, params: unknown[]): Promise<T | null> {
     const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method, params });
     for (let attempt = 0; ; attempt++) {

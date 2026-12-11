@@ -39,7 +39,13 @@ Analyze a wallet from the command line:
 npm run analyze -- <wallet address>
 ```
 
-Checks:
+Check our recorded sample against Solana itself. This needs no keys:
+
+```bash
+npm run verify
+```
+
+Checks for developers:
 
 ```bash
 npm test && npm run typecheck && npm run lint && npm run build

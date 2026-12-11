@@ -1,6 +1,7 @@
 import type { ApiTrade, Candle, CoinGecko } from "./coingecko.ts";
 import { createMarket } from "./market.ts";
 import { toFills, toLots, type Fill, type Lot } from "./positions.ts";
+import { sellError } from "./proof.ts";
 import { HAIRCUT, entryPrice, replay, type Market, type Outcome, type Rule } from "./replay.ts";
 import { chainFills, readTx, type ChainTx, type SolanaRpc } from "./solana.ts";
 
@@ -62,6 +63,8 @@ export interface Report {
   positions: Position[];
   excluded: { reason: string; count: number }[];
   chain: { read: number; matched: number; corrected: number };
+  /** How far our own pricing was from the wallet's real sales, in percent. Only when asked for. */
+  sellErrors?: number[];
 }
 
 const iso = (t: number) => new Date(t * 1000).toISOString();
@@ -138,6 +141,10 @@ export async function analyze(o: {
   source: Source;
   rpc: Rpc;
   now: number;
+  /** Which buys to replay. The newest 25 if left out. */
+  choose?: (lots: Lot[]) => Lot[];
+  /** Also test our pricing on the wallet's real sales. */
+  checkSells?: boolean;
   /** Called once, with the number of buys about to be replayed. */
   onTotal?: (count: number) => void;
   onPosition?: (p: Position) => void;
@@ -213,8 +220,8 @@ export async function analyze(o: {
   const usable = lots.filter((l) => !moved.has(l));
   exclude("too_small", usable.filter((l) => l.costUsd < MIN_COST_USD).length);
   const real = usable.filter((l) => l.costUsd >= MIN_COST_USD).sort((a, b) => b.boughtAt - a.boughtAt);
-  exclude("over_limit", Math.max(0, real.length - MAX_LOTS));
-  const chosen = real.slice(0, MAX_LOTS);
+  const chosen = o.choose ? o.choose(real) : real.slice(0, MAX_LOTS);
+  exclude("over_limit", real.length - chosen.length);
   o.onTotal?.(chosen.length);
 
   const names = await source.tokenSymbols([...new Set(chosen.map((l) => l.mint))]).catch(() => new Map<string, string>());
@@ -231,6 +238,7 @@ export async function analyze(o: {
   // 3. Replay every buy with every stop.
   const market = createMarket(source);
   const lastPrices = new Map<string, number>();
+  const sellErrors = new Map<string, number>();
   const priceOf = (mint: string) => {
     const p = Number(held.get(mint)?.price_usd ?? NaN);
     return p > 0 ? p : lastPrices.get(mint);
@@ -257,6 +265,13 @@ export async function analyze(o: {
       } catch {
         exclude("no_data");
         return null;
+      }
+      if (o.checkSells) {
+        for (const s of lot.sells) {
+          if (sellErrors.has(s.tx)) continue;
+          const e = await sellError({ ...s, pool: lot.pool, mint: lot.mint }, market).catch(() => null);
+          if (e !== null) sellErrors.set(s.tx, e);
+        }
       }
       const soldUsd = lot.sells.reduce((s, x) => s + x.usd, 0);
       const position: Position = {
@@ -321,5 +336,6 @@ export async function analyze(o: {
     positions: positions.sort((a, b) => b.boughtAt.localeCompare(a.boughtAt)),
     excluded: [...excluded].map(([reason, count]) => ({ reason, count })),
     chain: { read: readCount, matched: readCount - corrected.size, corrected: corrected.size },
+    ...(o.checkSells && { sellErrors: [...sellErrors.values()] }),
   };
 }

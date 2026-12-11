@@ -24,6 +24,8 @@ Changing the shape of `Report` in `lib/analyze.ts` affects both: say so in the p
 | `lib/stream.ts` | Sends an analysis line by line. `StreamEvent` is what the page receives |
 | `app/api/analyze/route.ts` | The endpoint the page calls |
 | `lib/trade.ts`, `app/api/trade/route.ts` | "Try one trade" and its endpoint |
+| `lib/study.ts`, `scripts/study.ts` | The Stop-Loss Study. `STUDY.md` is its method |
+| `lib/proof.ts`, `scripts/verify.ts` | Checks our own results. `npm run verify` needs no keys |
 | `lib/handler.ts` | Checks the request, the cache and the visitor limits before an analysis starts |
 | `lib/store.ts` | Upstash Redis, or memory when it is not set up |
 | `fixtures/sample.json` | A real analysis recorded on 11 Dec 2026, for working without keys |
@@ -65,6 +67,14 @@ make this buy, so show `entryTx` as "the real trade we took the price from", nev
 | 404 | `no_price_then` | This token did not trade on its main market around that time |
 | 429 | `too_many`, `daily_limit` | As above |
 | 502, 503 | `failed`, `busy`, `not_configured` | Try again later |
+
+## Numbers for the Study and Proof pages
+
+Both come from `fixtures/study.json`, which appears when the study has finished (`StudySummary` in `lib/study.ts`):
+
+- Study page: `screened`, `wallets`, `buys`, `tokens` and `rules`. The main number is the fixed 20% rule's `helpedPct`.
+- Proof page: `chain` (transactions compared with Solana) and `sells` (our pricing tested on real sales), plus
+  the command `npm run verify`.
 
 ## In order
 
