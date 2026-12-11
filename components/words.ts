@@ -1,0 +1,130 @@
+import type { Report, StopResult, Summary } from "../lib/analyze.ts";
+import type { StreamEvent } from "../lib/stream.ts";
+
+/** What each result is called on the page. HANDOFF.md, "What the page shows". */
+export const RESULT_NAME: Record<StopResult["result"], string> = {
+  saved: "Saved you",
+  too_early: "Sold too early",
+  untouched: "Never touched",
+  unknown: "Can't tell",
+};
+
+export const STOPS = [10, 15, 20, 30, 40] as const;
+export type Kind = Summary["kind"];
+export const KIND_NAME: Record<Kind, string> = { fixed: "Fixed", trailing: "Trailing" };
+export const ruleKey = (kind: Kind, stop: number) => `${kind}-${stop}`;
+
+const dollars = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** "$1,234.50". Never a minus sign: the words around it say which way. */
+export const usd = (x: number) => dollars.format(Math.abs(x));
+
+/** "+$3.20", "−$3.20" or "$0.00". */
+export function signedUsd(x: number): string {
+  if (Math.abs(x) < 0.005) return usd(0);
+  return `${x > 0 ? "+" : "−"}${usd(x)}`;
+}
+
+/** A token price, which can be a tiny number: "$0.004984". */
+export function price(x: number): string {
+  if (x >= 1) return dollars.format(x);
+  return `$${x.toPrecision(4).replace(/0+$/, "")}`;
+}
+
+export function pct(x: number): string {
+  const r = Math.round(x * 10) / 10;
+  return `${r > 0 ? "+" : r < 0 ? "−" : ""}${Math.abs(r)}%`;
+}
+
+const times = (n: number) => (n === 1 ? "once" : `${n} times`);
+
+/** The one sentence at the top of a result, for one rule. It says what happened; it never says what to do. */
+export function verdict(s: Summary): string {
+  const name = `A ${s.kind === "trailing" ? "trailing " : ""}−${s.stop}% stop`;
+  const total = s.saved + s.tooEarly + s.untouched + s.unknown;
+  const counted = total - s.unknown;
+  if (!counted) return `We can't tell what a${name.slice(1)} would have done to these buys.`;
+  const money =
+    Math.abs(s.deltaUsd) < 0.005
+      ? `${name} would have made no difference in dollars.`
+      : `${name} would have ${s.deltaUsd > 0 ? "saved" : "cost"} you ${usd(s.deltaUsd)}.`;
+  const parts: string[] = [];
+  if (s.saved) parts.push(`saved you ${times(s.saved)}`);
+  if (s.tooEarly) parts.push(`sold too early ${times(s.tooEarly)}`);
+  const acts = parts.length ? `It ${parts.join(" and ")}` : "It never sold anything";
+  const rest = s.untouched ? `; the price never reached it ${times(s.untouched)}` : "";
+  const unknown = s.unknown ? ` We can't tell for ${s.unknown} ${s.unknown === 1 ? "buy" : "buys"}.` : "";
+  return `${money} ${acts}${rest}.${unknown}`;
+}
+
+/** The stops an open token has already fallen through: "A −10% or −15% stop would already have sold it." */
+export function openNowLine(stopsHit: number[]): string {
+  if (!stopsHit.length) return "None of the stops would have sold it yet.";
+  const names = stopsHit.map((s) => `−${s}%`);
+  const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+  return `A ${list} stop would already have sold it.`;
+}
+
+/** What the page says when the analysis endpoint refuses, before or during the stream. */
+export function analyzeError(code: string): string {
+  switch (code) {
+    case "not_a_wallet":
+      return "This is not a Solana address.";
+    case "too_many":
+      return "You have run 10 analyses this hour. Try later, or look at the sample wallet.";
+    case "daily_limit":
+      return "Today's analyses are used up. The sample wallet still works.";
+    case "not_configured":
+      return "The server has no API keys right now. The sample wallet still works.";
+    case "busy":
+      return "CoinGecko is busy right now. Try again in a minute.";
+    default:
+      return "Something went wrong. Try again later, or look at the sample wallet.";
+  }
+}
+
+export function tradeError(code: string): string {
+  switch (code) {
+    case "no_pool":
+      return "CoinGecko does not know this token.";
+    case "no_price_then":
+      return "We found no trade of this token around that time.";
+    case "too_many":
+    case "daily_limit":
+      return analyzeError(code);
+    default:
+      return "Something went wrong. Try again later.";
+  }
+}
+
+export const TRADE_FIELD_ERROR: Record<string, string> = {
+  mint: "This is not a token address.",
+  boughtAt: "Pick a time in the last 90 days.",
+  soldAt: "The sale must come after the buy, and not in the future.",
+  usd: "Give an amount in dollars.",
+};
+
+/** Reads a stream of JSON lines as it arrives. */
+export async function* readLines(body: ReadableStream<Uint8Array>): AsyncGenerator<StreamEvent> {
+  const reader = body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    buffer += decoder.decode(value, { stream: !done });
+    const lines = buffer.split("\n");
+    buffer = done ? "" : lines.pop()!;
+    for (const line of lines) if (line.trim()) yield JSON.parse(line) as StreamEvent;
+    if (done) return;
+  }
+}
+
+export type ReportHead = Omit<Report, "positions">;
+
+export const solscanTx = (tx: string) => `https://solscan.io/tx/${encodeURIComponent(tx)}`;
+export const solscanToken = (mint: string) => `https://solscan.io/token/${encodeURIComponent(mint)}`;
+export const geckoPool = (pool: string) => `https://www.geckoterminal.com/solana/pools/${encodeURIComponent(pool)}`;
+
+export function when(iso: string): string {
+  return new Date(iso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
