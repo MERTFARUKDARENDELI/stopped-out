@@ -54,6 +54,8 @@ interface Options {
   /** Gap between request starts. 130 ms keeps us under 500 requests a minute. */
   minGapMs?: number;
   maxRetries?: number;
+  /** Calls this client may make in all, so one odd wallet cannot use up the monthly quota. */
+  maxCalls?: number;
 }
 
 type Query = Record<string, string | number | boolean | undefined>;
@@ -65,6 +67,7 @@ export class CoinGecko {
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly minGapMs: number;
   private readonly maxRetries: number;
+  private readonly maxCalls: number;
   private nextSlot = 0;
 
   constructor(o: Options) {
@@ -74,6 +77,7 @@ export class CoinGecko {
     this.sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.minGapMs = o.minGapMs ?? 130;
     this.maxRetries = o.maxRetries ?? 6;
+    this.maxCalls = o.maxCalls ?? Infinity;
   }
 
   async get<T>(path: string, query: Query = {}): Promise<T> {
@@ -82,6 +86,7 @@ export class CoinGecko {
       if (v !== undefined) url.searchParams.set(k, String(v));
     }
     for (let attempt = 0; ; attempt++) {
+      if (this.calls >= this.maxCalls) throw new CoinGeckoError(0, path, "call budget used up");
       await this.takeSlot();
       this.calls++;
       let res: Response;

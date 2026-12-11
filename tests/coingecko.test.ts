@@ -70,6 +70,17 @@ describe("CoinGecko client", () => {
     expect(urls).toHaveLength(2);
     expect(r.get("m30")).toBe("Sm30");
   });
+  it("stops at its call budget, so one odd wallet cannot eat the quota", async () => {
+    let calls = 0;
+    const cg = new CoinGecko({
+      apiKey: "k", minGapMs: 0, sleep: async () => {}, maxCalls: 2,
+      fetch: (async () => { calls++; return Response.json({}); }) as unknown as typeof fetch,
+    });
+    await cg.get("/a");
+    await cg.get("/b");
+    await expect(cg.get("/c")).rejects.toThrow("budget");
+    expect(calls).toBe(2);
+  });
   it("survives a connection that stays down for several tries", async () => {
     let tries = 0;
     const cg = new CoinGecko({

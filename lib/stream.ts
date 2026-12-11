@@ -8,7 +8,7 @@ export type StreamEvent =
   | { type: "report"; report: Omit<Report, "positions"> }
   | { type: "error"; error: "busy" | "failed" };
 
-interface Progress {
+export interface Progress {
   total: (count: number) => void;
   position: (p: Position) => void;
 }
