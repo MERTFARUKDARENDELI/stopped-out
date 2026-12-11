@@ -105,6 +105,13 @@ Both come from `fixtures/study.json`, which appears when the study has finished 
 - Proof page: `chain` (transactions compared with Solana) and `sells` (our pricing tested on real sales), plus
   the command `npm run verify`.
 
+## Publishing
+
+Everything merged into `main` goes live at https://stopped-out.vercel.app by itself, in about a minute. So merge only
+when the checks are green. Every other branch gets its own preview address, shown on its pull request.
+
+The API keys are in Vercel and in Mert's `.env.local`. Pages need no keys: work on them with the sample data.
+
 ## In order
 
 Mert + Claude:
