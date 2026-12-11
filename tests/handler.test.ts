@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Position, Report } from "../lib/analyze.ts";
-import { DAILY_LIMIT, VISITOR_LIMIT, handleAnalyze } from "../lib/handler.ts";
+import { DAILY_CALLS, DAILY_LIMIT, TRADE_VISITOR_LIMIT, VISITOR_LIMIT, handleAnalyze, handleTrade } from "../lib/handler.ts";
 import { MemoryStore } from "../lib/store.ts";
 import type { StreamEvent } from "../lib/stream.ts";
+import { TradeError, type TriedTrade } from "../lib/trade.ts";
 
 const W1 = "HXE4XWynS1svvJV8bqNVVcoYq685fAH72Ne9F9Kwm7HF";
 const addresses = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz".split("").map((c) => W1.slice(0, -1) + c);
@@ -103,5 +104,109 @@ describe("limits", () => {
     const { ask, store } = setup();
     await ask(W1, "203.0.113.77");
     expect([...store.keys()].join()).not.toContain("203.0.113.77");
+  });
+});
+
+describe("one trade", () => {
+  const MINT = "38LpejtCWvS7vcVaZThmhewdTSfaxVuJNgDFf75spump";
+  const now = Math.floor(Date.now() / 1000);
+  const good = { mint: MINT, boughtAt: now - 7_200, usd: 100 };
+  function setup(o: { fails?: Error } = {}) {
+    const store = new MemoryStore();
+    const ran: unknown[] = [];
+    const ask = async (body: unknown, ip = "1.1.1.1") => {
+      const res = await handleTrade(
+        new Request("http://localhost/api/trade", { method: "POST", body: typeof body === "string" ? body : JSON.stringify(body), headers: { "x-real-ip": ip } }),
+        {
+          store,
+          run: async (t) => {
+            ran.push(t);
+            if (o.fails) throw o.fails;
+            return { symbol: "X", mint: t.mint } as TriedTrade;
+          },
+        },
+      );
+      return { status: res.status, body: await res.json() };
+    };
+    return { ask, ran, store };
+  }
+
+  it("answers, and answers again from the cache", async () => {
+    const { ask, ran } = setup();
+    const a = await ask(good);
+    expect(a).toEqual({ status: 200, body: { trade: { symbol: "X", mint: MINT } } });
+    expect(await ask({ ...good, junk: "x" })).toEqual(a);
+    expect(ran).toEqual([good]);
+  });
+  it.each([
+    ["not json", "mint"],
+    [{ ...good, mint: "nope" }, "mint"],
+    [{ ...good, mint: "So11111111111111111111111111111111111111112" }, "mint"],
+    [{ ...good, boughtAt: "yesterday" }, "boughtAt"],
+    [{ ...good, boughtAt: now + 60 }, "boughtAt"],
+    [{ ...good, boughtAt: now - 91 * 86_400 }, "boughtAt"],
+    [{ ...good, boughtAt: good.boughtAt + 0.5 }, "boughtAt"],
+    [{ ...good, soldAt: good.boughtAt }, "soldAt"],
+    [{ ...good, soldAt: now + 60 }, "soldAt"],
+    [{ ...good, usd: 0 }, "usd"],
+    [{ ...good, usd: 1e9 }, "usd"],
+    [{ ...good, usd: "100" }, "usd"],
+  ])("refuses %j", async (body, field) => {
+    const { ask, ran } = setup();
+    expect(await ask(body)).toEqual({ status: 400, body: { error: "bad_trade", field } });
+    expect(ran).toEqual([]);
+  });
+  it.each([
+    [new TradeError("no_pool"), 404, "no_pool"],
+    [new TradeError("no_price_then"), 404, "no_price_then"],
+    [new Error("secret"), 502, "failed"],
+  ])("explains %s without keeping it", async (fails, status, error) => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { ask, ran } = setup({ fails });
+    expect(await ask(good)).toEqual({ status, body: { error } });
+    await ask(good);
+    expect(ran).toHaveLength(2);
+    quiet.mockRestore();
+  });
+  it("has its own limit for each visitor", async () => {
+    const { ask } = setup();
+    for (let i = 0; i < TRADE_VISITOR_LIMIT; i++) expect((await ask({ ...good, usd: i + 1 })).status).toBe(200);
+    expect(await ask({ ...good, usd: 999 })).toEqual({ status: 429, body: { error: "too_many" } });
+    expect((await ask({ ...good, usd: 999 }, "2.2.2.2")).status).toBe(200);
+  });
+  it("shows a recorded trade without keys", async () => {
+    const post = (body: unknown) => handleTrade(new Request("http://localhost/api/trade", { method: "POST", body: JSON.stringify(body) }), { store: new MemoryStore(), run: null });
+    const { trade } = await (await post({ mint: "sample" })).json();
+    expect(Object.keys(trade.perStop)).toHaveLength(10);
+    expect(trade.entryTx).toBeTruthy();
+    expect(trade).not.toHaveProperty("buyTx");
+    expect((await post(good)).status).toBe(503);
+  });
+});
+
+describe("daily call budget", () => {
+  const trade = { mint: "38LpejtCWvS7vcVaZThmhewdTSfaxVuJNgDFf75spump", boughtAt: Math.floor(Date.now() / 1000) - 7_200, usd: 100 };
+  const send = (body: unknown) => new Request("http://localhost/", { method: "POST", body: JSON.stringify(body) });
+  const trying = (store: MemoryStore, usd: number, spend: number, fails = false) =>
+    handleTrade(send({ ...trade, usd }), {
+      store,
+      run: async (_t, spent) => {
+        await spent(spend);
+        if (fails) throw new TradeError("no_pool");
+        return { mint: "X" } as TriedTrade;
+      },
+    });
+  const analyzing = (store: MemoryStore) =>
+    handleAnalyze(send({ wallet: W1 }), { store, run: async (w, _on, spent) => (await spent(1), makeReport(w)) });
+
+  it("is shared by both endpoints, and failed work counts too", async () => {
+    const store = new MemoryStore();
+    expect((await trying(store, 1, DAILY_CALLS - 1, true)).status).toBe(404);
+    expect((await trying(store, 2, 1)).status).toBe(200);
+    const no = await trying(store, 3, 1);
+    expect(no.status).toBe(429);
+    expect(await no.json()).toEqual({ error: "daily_limit" });
+    expect((await analyzing(store)).status).toBe(429);
+    expect((await trying(store, 2, 1)).status).toBe(200); // from the cache
   });
 });

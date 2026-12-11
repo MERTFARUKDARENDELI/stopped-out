@@ -20,6 +20,11 @@ describe("MemoryStore", () => {
     now = 10_000;
     expect(await s.hit("k", 10)).toBe(1);
   });
+  it("adds more than one at a time", async () => {
+    const s = new MemoryStore();
+    await s.hit("k", 10, 5);
+    expect(await s.hit("k", 10, 2)).toBe(7);
+  });
   it("does not grow without end", async () => {
     let now = 0;
     const s = new MemoryStore(() => now);
@@ -53,7 +58,7 @@ describe("RedisStore", () => {
 
     const c = setup([{ result: 3 }, { result: 0 }]);
     expect(await c.store.hit("k", 60)).toBe(3);
-    expect(c.calls[0].body).toEqual([["INCR", "k"], ["EXPIRE", "k", 60, "NX"]]);
+    expect(c.calls[0].body).toEqual([["INCRBY", "k", 1], ["EXPIRE", "k", 60, "NX"]]);
   });
   it("fails on an error answer without showing the token", async () => {
     for (const s of [setup({ error: "bad TOKEN" }, 401), setup([{ error: "bad TOKEN" }])]) {

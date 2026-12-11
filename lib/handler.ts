@@ -2,26 +2,37 @@ import { createHash } from "node:crypto";
 import sample from "../fixtures/sample.json" with { type: "json" };
 import { isWallet } from "./address.ts";
 import type { Report } from "./analyze.ts";
+import { CoinGeckoError } from "./coingecko.ts";
+import { CASH } from "./positions.ts";
 import type { Store } from "./store.ts";
 import { reportStream, type Progress } from "./stream.ts";
+import { TradeError, type Trade, type TriedTrade } from "./trade.ts";
 
 /** New analyses one visitor can start in an hour. Cached answers and the sample are free. */
 export const VISITOR_LIMIT = 10;
-/**
- * New analyses a day for the whole site. One takes about 200 CoinGecko calls, so this is
- * 30,000 of the 500,000 calls our plan has in a month.
- */
+/** New analyses a day for the whole site. One takes about 200 CoinGecko calls. */
 export const DAILY_LIMIT = 150;
+/** Trying one trade takes about 30 calls, so it is allowed more often. */
+export const TRADE_VISITOR_LIMIT = 30;
+export const TRADE_DAILY_LIMIT = 300;
+/**
+ * CoinGecko calls a day for everything together. Our plan has 500,000 a month. The limits above
+ * count requests; this counts what they really cost.
+ */
+export const DAILY_CALLS = 20_000;
 
 const HOUR = 3_600;
 const DAY = 86_400;
 /** Prices of open positions move, so an answer is kept for a short while only. */
 const KEEP = 900;
 
+/** Reports the CoinGecko calls a piece of work made, whether or not it succeeded. */
+type Spent = (calls: number) => Promise<unknown>;
+
 interface Deps {
   store: Store;
   /** Null when the server has no API keys. */
-  run: ((wallet: string, on: Progress) => Promise<Report>) | null;
+  run: ((wallet: string, on: Progress, spent: Spent) => Promise<Report>) | null;
 }
 
 const stream = (run: Parameters<typeof reportStream>[0]) =>
@@ -39,6 +50,9 @@ const replay = (report: Report) =>
 const refuse = (status: number, error: string, retryAfter?: number) =>
   Response.json({ error }, { status, headers: retryAfter ? { "retry-after": String(retryAfter) } : undefined });
 
+const readBody = async (request: Request) =>
+  (await request.json().catch(() => null)) as Record<string, unknown> | null;
+
 function parse(text: string | null): Report | null {
   try {
     const r = text && (JSON.parse(text) as Report);
@@ -54,10 +68,25 @@ function visitor(request: Request, day: string): string {
   return createHash("sha256").update(`${day}|${ip}`).digest("hex").slice(0, 24);
 }
 
+const today = () => new Date().toISOString().slice(0, 10);
+
+const spentFrom = (store: Store): Spent => (calls) => store.hit(`calls:${today()}`, DAY, calls);
+
+/** Counts a new piece of work, and refuses it when the visitor or the site has had enough. */
+async function overLimit(request: Request, store: Store, kind: string, perVisitor: number, perDay: number) {
+  const now = Date.now();
+  const day = today();
+  if ((await store.hit(`${kind}:visitor:${visitor(request, day)}`, HOUR)) > perVisitor) return refuse(429, "too_many", HOUR);
+  const broke = Number(await store.get(`calls:${day}`)) >= DAILY_CALLS;
+  if (broke || (await store.hit(`${kind}:day:${day}`, DAY)) > perDay) {
+    return refuse(429, "daily_limit", Math.ceil((Date.parse(day) + DAY * 1000 - now) / 1000));
+  }
+  return null;
+}
+
 /** Body: {"wallet": "<address>"}, or {"wallet": "sample"} for recorded data that needs no keys. */
 export async function handleAnalyze(request: Request, { store, run }: Deps): Promise<Response> {
-  const body = (await request.json().catch(() => null)) as { wallet?: unknown } | null;
-  const wallet = body?.wallet;
+  const wallet = (await readBody(request))?.wallet;
 
   if (wallet === "sample") return replay(sample as unknown as Report);
   if (!isWallet(wallet)) return refuse(400, "not_a_wallet");
@@ -67,17 +96,72 @@ export async function handleAnalyze(request: Request, { store, run }: Deps): Pro
   const kept = parse(await store.get(key));
   if (kept) return replay(kept);
 
-  const now = Date.now();
-  const day = new Date(now).toISOString().slice(0, 10);
-  if ((await store.hit(`visitor:${visitor(request, day)}`, HOUR)) > VISITOR_LIMIT) return refuse(429, "too_many", HOUR);
-  if ((await store.hit(`day:${day}`, DAY)) > DAILY_LIMIT) {
-    return refuse(429, "daily_limit", Math.ceil((Date.parse(day) + DAY * 1000 - now) / 1000));
-  }
+  const refused = await overLimit(request, store, "analyze", VISITOR_LIMIT, DAILY_LIMIT);
+  if (refused) return refused;
 
   return stream(async (on) => {
-    const report = await run(wallet, on);
+    const report = await run(wallet, on, spentFrom(store));
     const gaps = report.excluded.some((x) => x.reason === "no_data" || x.reason === "unreadable");
     if (!gaps) await store.set(key, JSON.stringify(report), KEEP);
     return report;
   });
+}
+
+const isTime = (x: unknown): x is number => Number.isInteger(x);
+
+/** Returns the trade, or the name of the field that is wrong. */
+function readTrade(body: Record<string, unknown> | null, now: number): Trade | "mint" | "boughtAt" | "soldAt" | "usd" {
+  const { mint, boughtAt, soldAt, usd } = body ?? {};
+  if (!isWallet(mint) || CASH.has(mint)) return "mint";
+  if (!isTime(boughtAt) || boughtAt > now || boughtAt < now - 90 * DAY) return "boughtAt";
+  const sold = soldAt ?? undefined;
+  if (sold !== undefined && (!isTime(sold) || sold <= boughtAt || sold > now)) return "soldAt";
+  if (typeof usd !== "number" || !(usd >= 1 && usd <= 1_000_000)) return "usd";
+  return { mint, boughtAt, ...(sold !== undefined && { soldAt: sold }), usd };
+}
+
+/** A recorded buy of the sample wallet, in the shape of a tried trade. */
+function sampleTrade(): TriedTrade {
+  const position = (sample as unknown as Report).positions.find((p) => p.symbol === "Minechy" && p.status === "sold")!;
+  return Object.fromEntries(
+    Object.entries({ ...position, entryTx: position.buyTx }).filter(([k]) => k !== "buyTx" && k !== "chainCheck"),
+  ) as unknown as TriedTrade;
+}
+
+/** Body: {"mint", "boughtAt", "soldAt"?, "usd"}, times in unix seconds. {"mint": "sample"} needs no keys. */
+export async function handleTrade(
+  request: Request,
+  { store, run }: { store: Store; run: ((trade: Trade, spent: Spent) => Promise<TriedTrade>) | null },
+): Promise<Response> {
+  const body = await readBody(request);
+  if (body?.mint === "sample") return Response.json({ trade: sampleTrade() });
+  const trade = readTrade(body, Math.floor(Date.now() / 1000));
+  if (typeof trade === "string") return Response.json({ error: "bad_trade", field: trade }, { status: 400 });
+  if (!run) return refuse(503, "not_configured");
+
+  const key = `trade:1:${trade.mint}:${trade.boughtAt}:${trade.soldAt ?? ""}:${trade.usd}`;
+  const kept = parseTrade(await store.get(key));
+  if (kept) return Response.json({ trade: kept });
+  const refused = await overLimit(request, store, "trade", TRADE_VISITOR_LIMIT, TRADE_DAILY_LIMIT);
+  if (refused) return refused;
+
+  try {
+    const tried = await run(trade, spentFrom(store));
+    await store.set(key, JSON.stringify(tried), KEEP);
+    return Response.json({ trade: tried }, { headers: { "cache-control": "no-store" } });
+  } catch (e) {
+    if (e instanceof TradeError) return refuse(404, e.code);
+    const status = e instanceof CoinGeckoError ? e.status : 0;
+    console.error("trade failed:", status ? `CoinGecko ${status}` : e instanceof Error ? e.name : "unknown");
+    return status === 429 ? refuse(503, "busy", 60) : refuse(502, "failed");
+  }
+}
+
+function parseTrade(text: string | null): TriedTrade | null {
+  try {
+    const t = text && (JSON.parse(text) as TriedTrade);
+    return t && typeof t.mint === "string" ? t : null;
+  } catch {
+    return null;
+  }
 }

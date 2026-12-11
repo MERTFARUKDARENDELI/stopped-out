@@ -23,6 +23,7 @@ Changing the shape of `Report` in `lib/analyze.ts` affects both: say so in the p
 | `lib/analyze.ts` | Runs everything for one wallet and returns a `Report` |
 | `lib/stream.ts` | Sends an analysis line by line. `StreamEvent` is what the page receives |
 | `app/api/analyze/route.ts` | The endpoint the page calls |
+| `lib/trade.ts`, `app/api/trade/route.ts` | "Try one trade" and its endpoint |
 | `lib/handler.ts` | Checks the request, the cache and the visitor limits before an analysis starts |
 | `lib/store.ts` | Upstash Redis, or memory when it is not set up |
 | `fixtures/sample.json` | A real analysis recorded on 11 Dec 2026, for working without keys |
@@ -48,6 +49,22 @@ Before the stream starts it can answer:
 | 503 | `not_configured` | The server has no API keys |
 
 An answer is kept for 15 minutes; asking again in that time is instant and free.
+
+## Calling "Try one trade"
+
+`POST /api/trade` with `{"mint", "boughtAt", "soldAt", "usd"}`. Times are unix seconds (`Date.parse(...) / 1000`);
+leave `soldAt` out if the token is still held. `{"mint": "sample"}` needs no keys.
+
+The answer is `{"trade": TriedTrade}` (`lib/trade.ts`): the same stop results as a position. The visitor did not
+make this buy, so show `entryTx` as "the real trade we took the price from", never as theirs.
+
+| Status | `error` | Show |
+| --- | --- | --- |
+| 400 | `bad_trade` | `field` says which box is wrong: `mint`, `boughtAt` (last 90 days), `soldAt` or `usd` |
+| 404 | `no_pool` | CoinGecko does not know this token |
+| 404 | `no_price_then` | This token did not trade on its main market around that time |
+| 429 | `too_many`, `daily_limit` | As above |
+| 502, 503 | `failed`, `busy`, `not_configured` | Try again later |
 
 ## In order
 
