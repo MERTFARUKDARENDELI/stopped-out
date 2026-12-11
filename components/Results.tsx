@@ -5,6 +5,8 @@ import {
   KIND_NAME,
   RESULT_NAME,
   STOPS,
+  STOP_SALE_RULE,
+  costlier,
   geckoPool,
   openNowLine,
   pct,
@@ -100,6 +102,7 @@ export function StopTable({ summary, picked, onPick }: { summary: Summary[]; pic
                           className={`w-full rounded px-2 py-1 text-left ${on ? "bg-black/10 ring-1 ring-black/30 dark:bg-white/15 dark:ring-white/40" : "hover:bg-black/5 dark:hover:bg-white/10"}`}
                         >
                           <span className="block font-medium tabular-nums">{signedUsd(s.deltaUsd)}</span>
+                          {costlier(s) ? <span className="block text-xs tabular-nums opacity-60">{costlier(s)}</span> : null}
                           <span className="block text-xs opacity-70">
                             {RESULT_NAME.saved} {s.saved} · {RESULT_NAME.too_early} {s.tooEarly} · {RESULT_NAME.untouched} {s.untouched}
                             {s.unknown ? ` · ${RESULT_NAME.unknown} ${s.unknown}` : ""}
@@ -116,6 +119,7 @@ export function StopTable({ summary, picked, onPick }: { summary: Summary[]; pic
           </tbody>
         </table>
       </div>
+      <p className="mt-2 text-xs opacity-70">{STOP_SALE_RULE} A big sale can lose more, so each total also shows what it would be at 2%.</p>
     </section>
   );
 }
@@ -192,6 +196,15 @@ export function BuyRow({ p, picked, isSample }: { p: Position; picked: string; i
             <p>
               {KIND_NAME[kind as Kind]} −{stop}% stop: <strong>{RESULT_NAME[r.result]}</strong>
               {r.why ? `. ${WHY[r.why] ?? ""}` : "."} {r.fillUsd !== undefined ? stopSale(r, r.fillUsd) : null}
+              {r.fillTx ? (
+                <>
+                  {" "}
+                  <a className="font-medium underline" href={solscanTx(r.fillTx)} target="_blank" rel="noopener noreferrer">
+                    The trade the stop would have sold into
+                  </a>{" "}
+                  is a real trade on Solana.
+                </>
+              ) : null}
             </p>
           ) : null}
           <PriceChart p={p} kind={kind as Kind} stop={Number(stop)} />
@@ -207,11 +220,6 @@ export function BuyRow({ p, picked, isSample }: { p: Position; picked: string; i
             {!isSample ? (
               <a className="underline" href={solscanTx(p.buyTx)} target="_blank" rel="noopener noreferrer">
                 The buy on Solscan
-              </a>
-            ) : null}
-            {r?.fillTx ? (
-              <a className="underline" href={solscanTx(r.fillTx)} target="_blank" rel="noopener noreferrer">
-                The trade the stop would have sold into
               </a>
             ) : null}
           </p>

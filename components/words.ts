@@ -177,6 +177,25 @@ export function stopLine(candles: number[][], entry: number, kind: Kind, stop: n
 }
 
 /** What the stop's sale brings in. Money from earlier sales is named too, or the total would not add up. */
+/** How every stop sale on the page is priced. Shown under the totals, so the guess is never hidden. */
+export const STOP_SALE_RULE = "A stop's sale is priced at the worst trade of the next 10 seconds, minus 1% for costs.";
+
+/** "−$13.28 if each sale cost 2%", or null when there is nothing to add. */
+export function costlier(s: Pick<Summary, "deltaUsd" | "deltaAt2PctUsd">): string | null {
+  if (typeof s.deltaAt2PctUsd !== "number" || Math.abs(s.deltaAt2PctUsd - s.deltaUsd) < 0.005) return null;
+  return `${signedUsd(s.deltaAt2PctUsd)} if each sale cost 2%`;
+}
+
+/** The study's main result in one sentence, as shares of wallets (not of buys). Null until it has finished. */
+export function studyLine(
+  study: { wallets: number; rules: { kind: string; stop: number; helpedPct: number | null; hurt: number }[] } | null,
+): string | null {
+  const main = study?.rules.find((r) => r.kind === "fixed" && r.stop === 20);
+  if (!study || !main || main.helpedPct === null || !study.wallets) return null;
+  const hurt = Math.round((main.hurt / study.wallets) * 100);
+  return `In our study of ${study.wallets.toLocaleString("en-US")} random Solana wallets, a fixed −20% stop would have left ${Math.round(main.helpedPct)}% of them with more money and ${hurt}% with less.`;
+}
+
 export function stopSale(r: Pick<StopResult, "soldBeforeUsd" | "triggeredAt">, fillUsd: number, at = r.triggeredAt ? ` on ${when(r.triggeredAt)}` : ""): string {
   const before = r.soldBeforeUsd ?? 0;
   if (before <= 0) return `It would have sold for ${usd(fillUsd)}${at}.`;

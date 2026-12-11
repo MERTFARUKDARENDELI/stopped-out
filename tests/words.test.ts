@@ -90,3 +90,27 @@ describe("stop line and stop errors", async () => {
     expect(stopError("unsure")).toContain("before trying again");
   });
 });
+
+describe("what the 1% changes, and the study in one line", async () => {
+  const { costlier, STOP_SALE_RULE, studyLine } = await import("../components/words.ts");
+  it("gives the total if each sale had cost 2%", () => {
+    expect(costlier(s({ deltaUsd: -8.69, deltaAt2PctUsd: -13.28 }))).toBe("−$13.28 if each sale cost 2%");
+    expect(costlier(s({ deltaUsd: 32.5, deltaAt2PctUsd: 23.15 }))).toBe("+$23.15 if each sale cost 2%");
+  });
+  it("says nothing when the 2% total is missing or the same", () => {
+    expect(costlier({ ...s({}), deltaAt2PctUsd: undefined } as unknown as Summary)).toBeNull();
+    expect(costlier(s({ deltaUsd: 0, deltaAt2PctUsd: 0 }))).toBeNull();
+  });
+  it("states how a stop's sale is priced", () => {
+    expect(STOP_SALE_RULE).toBe("A stop's sale is priced at the worst trade of the next 10 seconds, minus 1% for costs.");
+  });
+  it("puts the study's main result in one sentence, as shares of wallets", () => {
+    expect(studyLine({ wallets: 300, rules: [{ kind: "fixed", stop: 20, helpedPct: 45.67, hurt: 111 }] })).toBe(
+      "In our study of 300 random Solana wallets, a fixed −20% stop would have left 46% of them with more money and 37% with less.",
+    );
+  });
+  it("says nothing without a finished study", () => {
+    expect(studyLine(null)).toBeNull();
+    expect(studyLine({ wallets: 300, rules: [{ kind: "fixed", stop: 20, helpedPct: null, hurt: 0 }] })).toBeNull();
+  });
+});
