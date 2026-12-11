@@ -24,6 +24,7 @@ Up to 10 random buys from each wallet, so busy traders do not decide the result.
 
 With the same code the website uses. Ten stops are tested on every buy: fixed and trailing, each at 10, 15, 20, 30 and 40 percent.
 
+- A token can trade in several pools and move between them. At every moment we follow the pool with the most trading.
 - A stop counts as hit only when a real trade happened at or below its level.
 - It sells at the worst real price of the next 10 seconds, minus 1% for fees and price impact.
 - The result is compared with what the wallet really got. Tokens it still holds are counted at the latest price, minus the same 1%.
@@ -59,4 +60,7 @@ We tested the program on ten other wallets while building it, and saw their resu
 
 ## Changes
 
-None so far.
+**11 December 2026, before the first run.** A trial on six wallets checked that the program works. We did not look at
+what the stops did, only at how well our pricing matched real sales. That showed a bug: prices were read only from the
+pool of the buy, but 28% of sales in our earlier test data happened in another pool. The rule about following the pool
+with the most trading was added because of this. The trial's records were thrown away.

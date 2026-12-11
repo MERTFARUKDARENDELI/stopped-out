@@ -189,12 +189,13 @@ export class CoinGecko {
     return r.data.attributes.ohlcv_list.slice().sort((a, b) => a[0] - b[0]);
   }
 
-  /** The token's main pool, for a buy whose own pool CoinGecko did not list. */
-  async topPool(token: string): Promise<string | undefined> {
-    const r = await this.get<{ data: { attributes: { address: string } }[] }>(
+  /** The token's pools today, the one holding the most money first. */
+  async pools(token: string): Promise<string[]> {
+    const r = await this.get<{ data: { attributes: { address: string; reserve_in_usd?: string | null } }[] }>(
       `/onchain/networks/solana/tokens/${encodeURIComponent(token)}/pools`,
     );
-    return r.data[0]?.attributes.address;
+    const size = (p: (typeof r.data)[number]) => Number(p.attributes.reserve_in_usd ?? 0);
+    return r.data.toSorted((a, b) => size(b) - size(a)).map((p) => p.attributes.address);
   }
 
   /** Token symbols by address, including tokens nobody trades any more. */

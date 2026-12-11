@@ -72,7 +72,8 @@ buys. Every position keeps its transaction signature, so anyone can check it.
 ## How a stop is replayed
 
 1. Buys are matched with sells, first bought first sold.
-2. Candles after the buy show where the price may have reached the stop. Prices from before the buy never count.
+2. A token can trade in several pools and move between them, so at every moment we follow the pool with the most
+   trading. Candles after the buy show where the price may have reached the stop. Prices from before the buy never count.
 3. The trades of that minute are read in order. The first one at or below the stop triggers it.
 4. The sale gets the **worst** price of the next 10 seconds, minus 1%. A stop rarely fills at its own price; 1% is the
    median cost of 67 real sells compared with their Solana records.

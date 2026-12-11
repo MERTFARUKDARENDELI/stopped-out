@@ -5,8 +5,10 @@ import { HAIRCUT, confirmed, type Market, type Print } from "./replay.ts";
 
 const MINUTE = 60;
 const HOUR = 3_600;
+/** Pools searched for the price of a trade. */
+const MAX_POOLS = 4;
 
-export type TradeSource = Pick<Source, "topPool" | "tokenSymbols" | "candles" | "poolTrades">;
+export type TradeSource = Pick<Source, "pools" | "tokenSymbols" | "candles" | "poolTrades">;
 
 export interface Trade {
   mint: string;
@@ -47,27 +49,36 @@ async function real({ market, pool, mint }: Where, from: number, to: number): Pr
 const lastBefore = async (w: Where, time: number) => (await real(w, time - HOUR, time)).at(-1);
 
 /** The price somebody could trade at: the first real trade of that minute, or the last one before it. */
-async function tradeAt(w: Where, time: number): Promise<Print> {
+async function tradeAt(w: Where, time: number): Promise<Print | undefined> {
   const [first] = await real(w, time, time + MINUTE - 1);
   if (first) return first;
   const last = await lastBefore(w, time - 1);
-  if (!last) throw new TradeError("no_price_then");
-  return { ...last, time };
+  return last && { ...last, time };
 }
 
 export async function tryTrade(o: Trade & { source: TradeSource; now: number }): Promise<TriedTrade> {
   const { source, mint, now } = o;
-  const pool = await source.topPool(mint);
-  if (!pool) throw new TradeError("no_pool");
+  const today = (await source.pools(mint)).slice(0, MAX_POOLS);
+  if (!today.length) throw new TradeError("no_pool");
   const market = createMarket(source);
-  const where = { market, pool, mint };
 
-  const entry = await tradeAt(where, o.boughtAt);
-  const exit = o.soldAt === undefined ? undefined : await tradeAt(where, Math.max(o.soldAt, entry.time));
+  /** A token may have moved, so an old trade can be in a pool that is small today. */
+  async function find(time: number) {
+    for (const pool of today) {
+      const print = await tradeAt({ market, pool, mint }, time);
+      if (print) return { ...print, pool };
+    }
+    throw new TradeError("no_price_then");
+  }
+  const entry = await find(o.boughtAt);
+  const exit = o.soldAt === undefined ? undefined : await find(Math.max(o.soldAt, entry.time));
+  const { pool } = entry;
+  const pools = [...new Set([pool, ...(exit ? [exit.pool] : []), ...today.slice(0, 2)])];
   const amount = o.usd / entry.price;
   const lot: Lot = {
     mint,
     pool,
+    pools,
     buyTx: entry.tx,
     boughtAt: entry.time,
     amount,
@@ -77,8 +88,8 @@ export async function tryTrade(o: Trade & { source: TradeSource; now: number }):
     open: exit ? 0 : amount,
   };
 
-  const { candles } = await market.coarse(pool, mint, entry.time, exit?.time ?? now);
-  const priceNow = exit ? undefined : ((await lastBefore(where, now))?.price ?? candles.at(-1)?.[4]);
+  const { candles } = await market.coarse(pools, mint, entry.time, exit?.time ?? now);
+  const priceNow = exit ? undefined : ((await lastBefore({ market, pool: today[0], mint }, now))?.price ?? candles.at(-1)?.[4]);
   const perStop = await replayAll(lot, market, { now, priceNow });
   const symbol = await source
     .tokenSymbols([mint])

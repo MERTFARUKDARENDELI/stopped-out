@@ -56,6 +56,17 @@ describe("CoinGecko client", () => {
     expect(cg.calls).toBe(2);
   });
 
+  it("lists a token's pools, biggest first", async () => {
+    const cg = new CoinGecko({
+      apiKey: "k", minGapMs: 0,
+      fetch: (async () => Response.json({ data: [
+        { attributes: { address: "small", reserve_in_usd: "5", volume_usd: { h24: "9" } } },
+        { attributes: { address: "big", reserve_in_usd: "70", volume_usd: { h24: "1" } } },
+        { attributes: { address: "unknown", reserve_in_usd: null } },
+      ] })) as unknown as typeof fetch,
+    });
+    expect(await cg.pools("A")).toEqual(["big", "small", "unknown"]);
+  });
   it("reads token names thirty at a time", async () => {
     const urls: string[] = [];
     const cg = new CoinGecko({

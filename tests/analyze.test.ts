@@ -42,7 +42,7 @@ function world(o: { trades?: ApiTrade[]; chain?: Record<string, RawTx | null | E
       };
     },
     balances: async () => o.balances ?? [],
-    topPool: async () => "P2",
+    pools: async () => ["P2", "P3", "P4"],
     tokenSymbols: async () => {
       if (o.names instanceof Error) throw o.names;
       return o.names ?? new Map();
@@ -135,8 +135,19 @@ describe("checking ourselves on real sales", () => {
     const r = await analyze({ wallet: W, source: w.source, rpc: w.rpc, now: NOW, checkSells: true });
     // The sale made $0.30 a token and so did the trade before it, so only our 1% cost is left.
     expect(r.sellErrors).toHaveLength(1);
-    expect(r.sellErrors![0]).toBeCloseTo(-1);
+    expect(r.sellErrors![0].pct).toBeCloseTo(-1);
     expect((await w.run()).sellErrors).toBeUndefined();
+  });
+});
+
+describe("where prices come from", () => {
+  it("looks at the pool of the buy, the pools the wallet sold in and today's two biggest", async () => {
+    const w = world({ trades: [trade("b", BUY, SOL, "A", 1, 100, 100), { ...trade("s", BUY + 900, "A", SOL, 100, 0.3, 30), pool_address: "PX" }] });
+    const asked = new Set<string>();
+    const { candles } = w.source;
+    w.source.candles = (p, ...a) => (asked.add(p), candles(p, ...a));
+    await w.run();
+    expect([...asked].sort()).toEqual(["P", "P2", "P3", "PX"]);
   });
 });
 

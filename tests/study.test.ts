@@ -72,7 +72,7 @@ describe("summarize", () => {
     const names = ["fixed", "trailing"].flatMap((k) => [10, 15, 20, 30, 40].map((s) => `${k}-${s}`));
     return { mint: o.mint ?? "A", costUsd: o.costUsd ?? 100, perStop: Object.fromEntries(names.map((n) => [n, r])) } as unknown as Position;
   };
-  const used = (...positions: Position[]): StudyWallet => ({ status: "used", positions, sellErrors: [1, -3], chain: { read: 5, matched: 4, corrected: 1 } });
+  const used = (...positions: Position[]): StudyWallet => ({ status: "used", positions, sellErrors: [{ tx: "a", pct: 1 }, { tx: "b", pct: -3 }], chain: { read: 5, matched: 4, corrected: 1 } });
   const wallets: StudyWallet[] = [
     used(buy(30, "saved"), buy(-10, "too_early", { mint: "B" })), // +20 of 200: helped, +10%
     used(buy(-40, "too_early"), buy(0, "untouched")), // hurt, -20%

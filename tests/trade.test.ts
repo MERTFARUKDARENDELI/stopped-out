@@ -8,9 +8,9 @@ const T = NOW - 20_000 - ((NOW - 20_000) % 60); // the start of a minute
 const iso = (t: number) => new Date(t * 1000).toISOString();
 
 /** Trades as [seconds after T, price]. */
-function world(prints: [number, number][], o: { pool?: string | null; symbols?: Error } = {}) {
+function world(prints: [number, number][], o: { pools?: string[]; tradedIn?: string; symbols?: Error } = {}) {
   const source: TradeSource = {
-    topPool: async () => (o.pool === null ? undefined : (o.pool ?? "P")),
+    pools: async () => o.pools ?? ["P"],
     tokenSymbols: async () => {
       if (o.symbols) throw o.symbols;
       return new Map([["A", "WOJAK"]]);
@@ -25,10 +25,10 @@ function world(prints: [number, number][], o: { pool?: string | null; symbols?: 
       }
       return [...by.values()].filter((c) => c[0] < q.before);
     },
-    poolTrades: async (_p, from, to) => ({
+    poolTrades: async (p, from, to) => ({
       complete: true,
       // Newest first, as the API lists them.
-      trades: prints
+      trades: (o.tradedIn && p !== o.tradedIn ? [] : prints)
         .map(([t, p], i): ApiTrade => ({
           pool_address: "P", block_timestamp: iso(T + t), tx_hash: `t${i}`, tx_from_address: "x", is_anomalous: false,
           from_token_address: "A", to_token_address: SOL, from_token_amount: "1", to_token_amount: "1",
@@ -76,8 +76,11 @@ describe("tryTrade", () => {
     await expect(world([[-5000, 2], [9000, 2]])()).rejects.toMatchObject({ code: "no_price_then" });
     await expect(world(crash)({ soldAt: T + 10_000 })).rejects.toBeInstanceOf(TradeError);
   });
+  it("finds the buy in an older pool the token has moved out of", async () => {
+    expect(await world(crash, { pools: ["new", "P"], tradedIn: "P" })()).toMatchObject({ pool: "P", entryTx: "t0" });
+  });
   it("says so when the token has no pool", async () => {
-    await expect(world(crash, { pool: null })()).rejects.toMatchObject({ code: "no_pool" });
+    await expect(world(crash, { pools: [] })()).rejects.toMatchObject({ code: "no_pool" });
   });
   it("shows the address when the name cannot be read", async () => {
     expect((await world(crash, { symbols: new Error("down") })()).symbol).toBe("A…A");

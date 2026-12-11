@@ -16,7 +16,7 @@ const MAX_LOTS = 25;
 const FEW_BUYS = 5;
 const MIN_COST_USD = 1;
 
-export type Source = Pick<CoinGecko, "walletTrades" | "balances" | "topPool" | "tokenSymbols" | "candles" | "poolTrades">;
+export type Source = Pick<CoinGecko, "walletTrades" | "balances" | "pools" | "tokenSymbols" | "candles" | "poolTrades">;
 export type Rpc = Pick<SolanaRpc, "transaction" | "tokenBalances">;
 
 export interface StopResult {
@@ -64,7 +64,7 @@ export interface Report {
   excluded: { reason: string; count: number }[];
   chain: { read: number; matched: number; corrected: number };
   /** How far our own pricing was from the wallet's real sales, in percent. Only when asked for. */
-  sellErrors?: number[];
+  sellErrors?: { tx: string; pct: number }[];
 }
 
 const iso = (t: number) => new Date(t * 1000).toISOString();
@@ -228,9 +228,9 @@ export async function analyze(o: {
   const symbolOf = (mint: string) => held.get(mint)?.symbol ?? names.get(mint) ?? `${mint.slice(0, 4)}…${mint.slice(-4)}`;
 
   const known = new Map(fills.filter((f) => f.pool).map((f) => [f.mint, f.pool]));
-  const lookups = new Map<string, Promise<string | undefined>>();
-  const findPool = (mint: string) => {
-    const p = lookups.get(mint) ?? source.topPool(mint).catch(() => undefined);
+  const lookups = new Map<string, Promise<string[]>>();
+  const todaysPools = (mint: string) => {
+    const p = lookups.get(mint) ?? source.pools(mint).catch(() => []);
     lookups.set(mint, p);
     return p;
   };
@@ -245,17 +245,22 @@ export async function analyze(o: {
   };
   const positions = (
     await pool(chosen, 4, async (lot): Promise<Position | null> => {
-      lot.pool ||= known.get(lot.mint) ?? (await findPool(lot.mint)) ?? "";
+      const today = await todaysPools(lot.mint);
+      lot.pool ||= known.get(lot.mint) ?? today[0] ?? "";
       if (!lot.pool) {
         exclude("no_pool");
         return null;
       }
+      const used = fills.filter((f) => f.mint === lot.mint && f.pool).map((f) => f.pool);
+      lot.pools = [...new Set([lot.pool, ...used, ...today.slice(0, 2)])];
       const end = lot.open > 0 ? now : Math.max(...lot.sells.map((s) => s.time));
       let perStop: Record<string, StopResult>;
+      let size: number;
       let candles: Candle[];
+      let pools: string[] | undefined;
       let priceNow: number | undefined;
       try {
-        ({ candles } = await market.coarse(lot.pool, lot.mint, lot.boughtAt, end));
+        ({ size, candles, pools } = await market.coarse(lot.pools, lot.mint, lot.boughtAt, end));
         if (lot.open > 0) {
           const last = candles.at(-1)?.[4];
           if (last) lastPrices.set(lot.mint, last);
@@ -269,7 +274,8 @@ export async function analyze(o: {
       if (o.checkSells) {
         for (const s of lot.sells) {
           if (sellErrors.has(s.tx)) continue;
-          const e = await sellError({ ...s, pool: lot.pool, mint: lot.mint }, market).catch(() => null);
+          const at = candles.findIndex((c) => c[0] <= s.time && s.time < c[0] + size);
+          const e = await sellError({ ...s, pool: pools?.[at] ?? lot.pool, mint: lot.mint }, market).catch(() => null);
           if (e !== null) sellErrors.set(s.tx, e);
         }
       }
@@ -336,6 +342,6 @@ export async function analyze(o: {
     positions: positions.sort((a, b) => b.boughtAt.localeCompare(a.boughtAt)),
     excluded: [...excluded].map(([reason, count]) => ({ reason, count })),
     chain: { read: readCount, matched: readCount - corrected.size, corrected: corrected.size },
-    ...(o.checkSells && { sellErrors: [...sellErrors.values()] }),
+    ...(o.checkSells && { sellErrors: [...sellErrors].map(([tx, pct]) => ({ tx, pct })) }),
   };
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ApiTrade, Candle } from "../lib/coingecko.ts";
+import { CoinGeckoError, type ApiTrade, type Candle } from "../lib/coingecko.ts";
 import { createMarket } from "../lib/market.ts";
 
 const DAY = 86_400;
@@ -18,7 +18,7 @@ function source(make: (o: Opts) => Candle[] = () => [[T, 1, 1, 1, 1, 1]], trades
 describe("createMarket", () => {
   it.each([[2, "minute", 5], [8, "minute", 15], [40, "hour", 1]])("picks candle size for %i days", async (days, timeframe, aggregate) => {
     const s = source();
-    await createMarket(s).coarse("P", "A", T, T + days * DAY);
+    await createMarket(s).coarse(["P"], "A", T, T + days * DAY);
     expect(s.asked[0]).toMatchObject({ timeframe, aggregate });
   });
   it("pages back until the whole range is covered", async () => {
@@ -26,7 +26,7 @@ describe("createMarket", () => {
       const last = Math.floor((o.before - 1) / 3600) * 3600;
       return Array.from({ length: 1000 }, (_, i): Candle => [last - (999 - i) * 3600, 1, 1, 1, 1, 1]);
     });
-    const { candles } = await createMarket(s).coarse("P", "A", T, T + 80 * DAY);
+    const { candles } = await createMarket(s).coarse(["P"], "A", T, T + 80 * DAY);
     expect(s.asked).toHaveLength(2);
     expect(candles[0][0]).toBeGreaterThanOrEqual(T - 3600);
     expect(new Set(candles.map((c) => c[0])).size).toBe(candles.length);
@@ -44,6 +44,31 @@ describe("createMarket", () => {
     ]);
     const { prints } = await createMarket(s).trades("P", "A", T, T + 60);
     expect(prints.map((p) => [p.tx, p.price])).toEqual([["early", 3], ["late", 2]]);
+  });
+  describe("a token traded in several pools", () => {
+    const c = (time: number, close: number, volume: number): Candle => [time, close, close, close, close, volume];
+    const pools: Record<string, Candle[] | Error> = {
+      old: [c(T, 1, 900), c(T + 300, 2, 50)],
+      new: [c(T + 300, 3, 800), c(T + 600, 4, 5)],
+    };
+    const market = (p = pools) => createMarket({ ...source(), candles: async (pool: string) => {
+      const x = p[pool];
+      if (x instanceof Error) throw x;
+      return x;
+    } });
+    it("follows the pool where most of the trading happened", async () => {
+      const r = await market().coarse(["old", "new"], "A", T, T + 900);
+      expect(r.candles.map((x) => x[4])).toEqual([1, 3, 4]);
+      expect(r.pools).toEqual(["old", "new", "new"]);
+    });
+    it("goes on without an extra pool CoinGecko does not know", async () => {
+      const gone = { ...pools, new: new CoinGeckoError(404, "/x", "") };
+      expect((await market(gone).coarse(["old", "new"], "A", T, T + 900)).candles).toHaveLength(2);
+    });
+    it("does not hide any other problem", async () => {
+      await expect(market({ ...pools, new: new CoinGeckoError(500, "/x", "") }).coarse(["old", "new"], "A", T, T + 900)).rejects.toThrow();
+      await expect(market({ ...pools, old: new CoinGeckoError(404, "/x", "") }).coarse(["old", "new"], "A", T, T + 900)).rejects.toThrow();
+    });
   });
   it("reads enough pages for the busiest minutes", async () => {
     let pages = 0;

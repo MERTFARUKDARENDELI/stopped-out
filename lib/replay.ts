@@ -32,7 +32,13 @@ export interface Print {
 
 /** Where prices come from. All ranges are inclusive unix seconds; all lists are oldest first. */
 export interface Market {
-  coarse(pool: string, mint: string, from: number, to: number): Promise<{ size: number; candles: Candle[] }>;
+  /** `pools[i]` is where candle `i` comes from. */
+  coarse(
+    pools: string[],
+    mint: string,
+    from: number,
+    to: number,
+  ): Promise<{ size: number; candles: Candle[]; pools?: string[] }>;
   minutes(pool: string, mint: string, from: number, to: number): Promise<Candle[]>;
   trades(pool: string, mint: string, from: number, to: number): Promise<{ prints: Print[]; complete: boolean }>;
 }
@@ -99,7 +105,7 @@ async function findTrigger(lot: Lot, rule: Rule, market: Market, end: number): P
     return null;
   };
 
-  const { size, candles } = await market.coarse(lot.pool, lot.mint, lot.boughtAt, end);
+  const { size, candles, pools } = await market.coarse(lot.pools ?? [lot.pool], lot.mint, lot.boughtAt, end);
   if (!candles.length) {
     if (end - lot.boughtAt > SHORT_HOLD) return "no_candles";
     const { prints, complete } = await market.trades(lot.pool, lot.mint, lot.boughtAt, end);
@@ -108,15 +114,16 @@ async function findTrigger(lot: Lot, rule: Rule, market: Market, end: number): P
     return walk(confirmed(prints, entry), end);
   }
 
-  for (const c of candles) {
+  for (const [i, c] of candles.entries()) {
     const [start] = c;
+    const pool = pools?.[i] ?? lot.pool;
     if (start + size <= lot.boughtAt || start > end) continue;
     const hasBuy = start <= lot.boughtAt;
     if (!hasBuy && !reaches(c)) {
       peak = Math.max(peak, c[2]);
       continue;
     }
-    for (const m of await market.minutes(lot.pool, lot.mint, start, start + size - 1)) {
+    for (const m of await market.minutes(pool, lot.mint, start, start + size - 1)) {
       if (m[0] + MINUTE <= lot.boughtAt || m[0] > end) continue;
       const isBuyMinute = m[0] <= lot.boughtAt;
       // In the buy minute the candle also holds prices from before the buy.
@@ -124,7 +131,7 @@ async function findTrigger(lot: Lot, rule: Rule, market: Market, end: number): P
         if (!isBuyMinute) peak = Math.max(peak, m[2]);
         continue;
       }
-      const { prints, complete } = await market.trades(lot.pool, lot.mint, m[0], m[0] + MINUTE + 30);
+      const { prints, complete } = await market.trades(pool, lot.mint, m[0], m[0] + MINUTE + 30);
       if (!complete) return "too_many_trades";
       const hit = walk(confirmed(prints, m[1]), Math.min(end, m[0] + MINUTE - 1));
       if (hit) return hit;

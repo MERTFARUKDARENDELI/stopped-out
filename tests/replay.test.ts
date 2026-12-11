@@ -32,6 +32,28 @@ function market(prints: [number, number, string?][], broken: Partial<Market> = {
 const now = T0 + 10_000;
 const net = (x: number) => x * (1 - HAIRCUT);
 
+describe("a token that moved to another pool", () => {
+  it("reads the trades of the pool it moved to", async () => {
+    const asked: string[] = [];
+    const m = market([[60, 1], [400, 0.5], [800, 0.1]]);
+    const r = await replay(
+      lot({ pools: ["P", "new"], open: 0, sells: [sold(T0 + 900, 10)] }), fixed(20),
+      {
+        ...m,
+        coarse: async (p, ...a) => {
+          const x = await m.coarse(p, ...a);
+          return { ...x, pools: x.candles.map((c) => (c[0] < T0 + 300 ? p[0] : p[1])) };
+        },
+        trades: async (p, ...a) => (asked.push(p), m.trades(p, ...a)),
+      },
+      { now },
+    );
+    expect(r).toMatchObject({ result: "saved", triggeredAt: T0 + 400 });
+    expect(asked).toEqual(["P", "new"].slice(-asked.length));
+    expect(asked).toContain("new");
+  });
+});
+
 describe("fixed stop", () => {
   it("is never touched while the price stays above it", async () => {
     const r = await replay(lot({ open: 0, sells: [sold(T0 + 900, 95)] }), fixed(20), market([[60, 0.9], [400, 0.85]]), { now });

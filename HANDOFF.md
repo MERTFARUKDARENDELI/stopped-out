@@ -64,7 +64,7 @@ make this buy, so show `entryTx` as "the real trade we took the price from", nev
 | --- | --- | --- |
 | 400 | `bad_trade` | `field` says which box is wrong: `mint`, `boughtAt` (last 90 days), `soldAt` or `usd` |
 | 404 | `no_pool` | CoinGecko does not know this token |
-| 404 | `no_price_then` | This token did not trade on its main market around that time |
+| 404 | `no_price_then` | We found no trade of this token around that time |
 | 429 | `too_many`, `daily_limit` | As above |
 | 502, 503 | `failed`, `busy`, `not_configured` | Try again later |
 

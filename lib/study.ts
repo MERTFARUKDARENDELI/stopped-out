@@ -51,7 +51,7 @@ export type StudyWallet =
       status: "used";
       positions: Pick<Position, "mint" | "costUsd" | "perStop">[];
       chain: Report["chain"];
-      sellErrors: number[];
+      sellErrors: NonNullable<Report["sellErrors"]>;
     }
   /** few: under 5 buys. bot: over 200. thin: under 3 buys could be replayed. failed: could not be read. */
   | { status: "few" | "bot" | "thin" | "failed" };
@@ -153,7 +153,7 @@ export function summarize(wallets: StudyWallet[]): StudySummary {
       matched: sum((w) => w.chain.matched),
       corrected: sum((w) => w.chain.corrected),
     },
-    sells: summarizeSells(used.flatMap((w) => w.sellErrors)),
+    sells: summarizeSells(used.flatMap((w) => w.sellErrors.map((e) => e.pct))),
     rules,
   };
 }
