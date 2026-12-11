@@ -1,4 +1,6 @@
 import type { Position, StopResult, Summary } from "../lib/analyze.ts";
+import { PriceChart } from "./PriceChart.tsx";
+import { SetStop } from "./SetStop.tsx";
 import {
   KIND_NAME,
   RESULT_NAME,
@@ -36,7 +38,7 @@ const WHY: Record<string, string> = {
   no_price_now: "No price for this token now.",
 };
 
-export function OpenNow({ items }: { items: ReportHead["openNow"] }) {
+export function OpenNow({ items, wallet }: { items: ReportHead["openNow"]; wallet: string | null }) {
   if (!items.length) return null;
   return (
     <section className="mt-10">
@@ -50,6 +52,7 @@ export function OpenNow({ items }: { items: ReportHead["openNow"] }) {
               {usd(t.costUsd)} → {usd(t.nowUsd)} <span className={t.changePct < 0 ? "text-rose-600 dark:text-rose-400" : ""}>({pct(t.changePct)})</span>
             </span>
             <span className="w-full text-sm opacity-80">{openNowLine(t.stopsHit)}</span>
+            {wallet ? <SetStop wallet={wallet} mint={t.mint} symbol={t.symbol} /> : null}
           </li>
         ))}
       </ul>
@@ -192,6 +195,7 @@ export function BuyRow({ p, picked, isSample }: { p: Position; picked: string; i
               {r.why ? `. ${WHY[r.why] ?? ""}` : "."}
             </p>
           ) : null}
+          <PriceChart p={p} kind={kind as Kind} stop={Number(stop)} />
           {p.chainCheck === "corrected" ? <p className="opacity-70">CoinGecko and Solana did not agree on this trade, so we used what Solana recorded.</p> : null}
           <PerStop perStop={p.perStop} />
           <p className="flex flex-wrap gap-x-4 gap-y-1 opacity-80">
