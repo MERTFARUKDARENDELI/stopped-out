@@ -14,7 +14,12 @@ fixed and trailing, at −10%, −15%, −20%, −30% and −40%. For every buy 
 
 It does not name a best stop and does not predict anything. It shows what would have happened.
 
-> Being built for the Long Tail hackathon (CoinGecko API × Superteam). The analysis engine works; the website is next.
+No wallet? Try one trade: give a token, a time and an amount. Holding something now? Set a real stop-loss through
+Jupiter, signed by your own wallet.
+
+**Live:** https://stopped-out.vercel.app · How we test stop-losses on hundreds of wallets: [STUDY.md](STUDY.md)
+
+> Being built for the Long Tail hackathon (CoinGecko API × Superteam). The engine works; the pages are next.
 
 ## Run it
 
@@ -59,6 +64,8 @@ npm test && npm run typecheck && npm run lint && npm run build
 | Pool candles | Finding the moments when a stop could have been hit |
 | Pool trades in a time range | Finding the exact trade that would have triggered the stop, and the price after it |
 | Wallet balances | The current price of tokens still held |
+| Token pools | Following a token when it moves to another pool |
+| Token price | Checking that a new stop is below the price now |
 
 Candles alone can only say that a low price happened some time in those minutes. The trades tell which second, and
 at what price the next trades went through.
@@ -68,6 +75,10 @@ at what price the next trades went through.
 CoinGecko shows the route a swap took. Solana shows what stayed in the wallet. We read every transaction and take the
 amount from the wallet's balance before and after it, so tokens that only passed through a route are not counted as
 buys. Every position keeps its transaction signature, so anyone can check it.
+
+A visitor can also place a real stop order through [Jupiter](https://jup.ag). Their own wallet signs it; this site never
+holds a key to a wallet. The tokens wait in a vault at Jupiter until the stop is hit, the order is cancelled, or 7 days
+have passed.
 
 ## How a stop is replayed
 
@@ -84,6 +95,12 @@ buys. Every position keeps its transaction signature, so anyone can check it.
 - At most the latest 150 transactions and 25 buys of a wallet, over 30 days (90 if there are few buys).
 - Tokens that left the wallet without a sale, or were sold without a visible buy, are left out and counted.
 - Selling in size would have moved the price further than 1%.
+
+## Safety
+
+- API keys stay on the server. Nothing in the browser or the logs shows them.
+- A visitor's address on the internet is never stored, only a hash of it that changes every day.
+- Token names are written by strangers, so they are always shown as plain text.
 
 ## License
 
