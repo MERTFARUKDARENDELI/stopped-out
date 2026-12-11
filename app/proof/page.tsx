@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import sample from "../../fixtures/sample.json" with { type: "json" };
 import { REPO, loadStudy } from "../../components/study.ts";
-import { pct } from "../../components/words.ts";
 
 export const metadata: Metadata = { title: "Proof · Stopped Out" };
 
@@ -21,7 +20,7 @@ export default function ProofPage() {
           {chain.matched.toLocaleString("en-US")} of {chain.read.toLocaleString("en-US")} transactions matched CoinGecko&apos;s record.
         </p>
         <p className="mt-2 text-sm opacity-80">
-          For the other {chain.corrected} we used what Solana itself recorded. Transactions we could not read from Solana at all are left out and counted.
+          For the other {chain.corrected.toLocaleString("en-US")} we used what Solana itself recorded. Transactions we could not read from Solana at all are left out and counted.
           {study ? ` These are all the transactions in the Stop-Loss Study.` : " Sample wallet only, until the Stop-Loss Study has finished."}
         </p>
       </section>
@@ -35,10 +34,13 @@ export default function ProofPage() {
               sale really made.
             </p>
             <p className="mt-3 text-2xl font-semibold">
-              {study.sells.count} sales: within 2% {share(study.sells.within2Pct)} of the time, within 5% {share(study.sells.within5Pct)}.
+              {study.sells.count.toLocaleString("en-US")} sales: within 2% {share(study.sells.within2Pct)} of the time, within 5% {share(study.sells.within5Pct)}.
             </p>
             <p className="mt-2 text-sm opacity-80">
-              The middle error was {study.sells.medianPct === null ? "can't tell" : pct(study.sells.medianPct)}. We show it whether it is good or bad.
+              {study.sells.medianPct === null
+                ? "We can't tell the middle error."
+                : `In the middle case our price was ${Math.abs(Math.round(study.sells.medianPct * 10) / 10)}% too ${study.sells.medianPct < 0 ? "low" : "high"}.`}{" "}
+              So our prices are rough for a single buy. We show this whether it is good or bad.
             </p>
           </>
         ) : (

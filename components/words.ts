@@ -25,10 +25,12 @@ export function signedUsd(x: number): string {
   return `${x > 0 ? "+" : "−"}${usd(x)}`;
 }
 
-/** A token price, which can be a tiny number: "$0.004984". */
+const small = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 4 });
+
+/** A token price, which can be a tiny number: "$0.004984", "$0.0000000001234". Never written with an exponent. */
 export function price(x: number): string {
   if (x >= 1) return dollars.format(x);
-  return `$${x.toPrecision(4).replace(/0+$/, "")}`;
+  return `$${small.format(x)}`;
 }
 
 export function pct(x: number): string {
@@ -77,7 +79,9 @@ export function analyzeError(code: string): string {
     case "not_configured":
       return "The server has no API keys right now. The sample wallet still works.";
     case "busy":
-      return "CoinGecko is busy right now. Try again in a minute.";
+      return "Too many people are checking right now. Try again in a minute.";
+    case "cut_off":
+      return "The answer stopped before it was complete. Try again.";
     default:
       return "Something went wrong. Try again later, or look at the sample wallet.";
   }
@@ -90,7 +94,9 @@ export function tradeError(code: string): string {
     case "no_price_then":
       return "We found no trade of this token around that time.";
     case "too_many":
+      return "You have tried 30 trades this hour. Try later.";
     case "daily_limit":
+    case "busy":
       return analyzeError(code);
     default:
       return "Something went wrong. Try again later.";
@@ -169,3 +175,11 @@ export function stopLine(candles: number[][], entry: number, kind: Kind, stop: n
     return line;
   });
 }
+
+/** What the stop's sale brings in. Money from earlier sales is named too, or the total would not add up. */
+export function stopSale(r: Pick<StopResult, "soldBeforeUsd" | "triggeredAt">, fillUsd: number, at = r.triggeredAt ? ` on ${when(r.triggeredAt)}` : ""): string {
+  const before = r.soldBeforeUsd ?? 0;
+  if (before <= 0) return `It would have sold for ${usd(fillUsd)}${at}.`;
+  return `You had already got ${usd(before)} from selling part of it. The stop would have sold the rest for ${usd(fillUsd)}${at}: ${usd(before + fillUsd)} in all.`;
+}
+

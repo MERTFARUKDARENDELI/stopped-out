@@ -44,15 +44,22 @@ export function Analyzer() {
         setState({ step: "failed", message: analyzeError(body?.error ?? "failed") });
         return;
       }
+      let ended = false;
       for await (const e of readLines(res.body)) {
         if (abort.signal.aborted) return;
         if (e.type === "total") setState({ step: "running", total: e.count });
         else if (e.type === "position") setPositions((ps) => [...ps, e.position]);
         else if (e.type === "report") {
+          ended = true;
           setReport(e.report);
           setState({ step: "done" });
-        } else if (e.type === "error") setState({ step: "failed", message: analyzeError(e.error) });
+        } else if (e.type === "error") {
+          ended = true;
+          setState({ step: "failed", message: analyzeError(e.error) });
+        }
       }
+      // The connection closed without a report or an error: never keep loading forever.
+      if (!ended && !abort.signal.aborted) setState({ step: "failed", message: analyzeError("cut_off") });
     } catch {
       if (!abort.signal.aborted) setState({ step: "failed", message: analyzeError("failed") });
     }

@@ -58,7 +58,7 @@ export function TryTrade() {
             {
               mint: mint.trim(),
               boughtAt: seconds(boughtAt),
-              ...(!holding && soldAt ? { soldAt: seconds(soldAt) } : {}),
+              ...(holding ? {} : { soldAt: seconds(soldAt) }),
               usd: Number(amount),
             },
             false,
@@ -92,7 +92,7 @@ export function TryTrade() {
         </label>
         <label className="block">
           <span className="text-sm font-medium">Sold at (your time)</span>
-          <input type="datetime-local" value={soldAt} onChange={(e) => setSoldAt(e.target.value)} disabled={holding} aria-invalid={invalid("soldAt")} aria-describedby="soldAt-error" className={`${box} disabled:opacity-40`} />
+          <input type="datetime-local" value={soldAt} onChange={(e) => setSoldAt(e.target.value)} disabled={holding} required={!holding} aria-invalid={invalid("soldAt")} aria-describedby="soldAt-error" className={`${box} disabled:opacity-40`} />
           {fieldError("soldAt")}
         </label>
         <label className="flex items-center gap-2 self-end pb-2 text-sm">

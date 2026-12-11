@@ -14,7 +14,7 @@ export function PriceChart({ p, kind, stop }: { p: Position; kind: Kind; stop: n
   if (candles.length < 2) return <p className="text-sm opacity-70">Not enough prices to draw.</p>;
   const r = p.perStop[`${kind}-${stop}`];
   const line = stopLine(candles, p.entryPrice, kind, stop);
-  const fill = r?.fillUsd !== undefined && r.triggeredAt ? { t: Date.parse(r.triggeredAt) / 1000, price: r.fillUsd / p.amount } : null;
+  const fill = r?.fillPrice !== undefined && r.triggeredAt ? { t: Date.parse(r.triggeredAt) / 1000, price: r.fillPrice } : null;
   const end = p.actualUsd !== null && p.status !== "partly_sold" ? { t: candles.at(-1)![0], price: p.actualUsd / p.amount } : null;
 
   const t0 = candles[0][0];
@@ -50,7 +50,7 @@ export function PriceChart({ p, kind, stop }: { p: Position; kind: Kind; stop: n
         <span>- - Bought at {price(p.entryPrice)}</span>
         <span className="text-rose-600 dark:text-rose-400">- - {KIND_NAME[kind]} −{stop}% stop</span>
         {fill ? <span className="text-rose-600 dark:text-rose-400">● Where the stop would have sold ({price(fill.price)})</span> : null}
-        {end ? <span>○ {p.status === "open" ? "Now" : "The real sale"} ({price(end.price)})</span> : null}
+        {end ? <span>○ {p.status === "open" ? "Now" : "The real sales, on average"} ({price(end.price)})</span> : null}
       </figcaption>
     </figure>
   );
