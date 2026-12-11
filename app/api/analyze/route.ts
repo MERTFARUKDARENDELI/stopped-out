@@ -16,15 +16,21 @@ export function POST(request: Request) {
     store: getStore(),
     run:
       apiKey && heliusKey
-        ? (wallet, on) =>
-            analyze({
-              wallet,
-              source: new CoinGecko({ apiKey, maxCalls: 600 }),
-              rpc: new SolanaRpc({ url }),
-              now: Math.floor(Date.now() / 1000),
-              onTotal: on.total,
-              onPosition: on.position,
-            })
+        ? async (wallet, on, spent) => {
+            const source = new CoinGecko({ apiKey, maxCalls: 600 });
+            try {
+              return await analyze({
+                wallet,
+                source,
+                rpc: new SolanaRpc({ url }),
+                now: Math.floor(Date.now() / 1000),
+                onTotal: on.total,
+                onPosition: on.position,
+              });
+            } finally {
+              await spent(source.calls);
+            }
+          }
         : null,
   });
 }

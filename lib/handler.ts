@@ -10,24 +10,29 @@ import { TradeError, type Trade, type TriedTrade } from "./trade.ts";
 
 /** New analyses one visitor can start in an hour. Cached answers and the sample are free. */
 export const VISITOR_LIMIT = 10;
-/**
- * New analyses a day for the whole site. One takes about 200 CoinGecko calls, so this is
- * 30,000 of the 500,000 calls our plan has in a month.
- */
+/** New analyses a day for the whole site. One takes about 200 CoinGecko calls. */
 export const DAILY_LIMIT = 150;
 /** Trying one trade takes about 30 calls, so it is allowed more often. */
 export const TRADE_VISITOR_LIMIT = 30;
 export const TRADE_DAILY_LIMIT = 300;
+/**
+ * CoinGecko calls a day for everything together. Our plan has 500,000 a month. The limits above
+ * count requests; this counts what they really cost.
+ */
+export const DAILY_CALLS = 20_000;
 
 const HOUR = 3_600;
 const DAY = 86_400;
 /** Prices of open positions move, so an answer is kept for a short while only. */
 const KEEP = 900;
 
+/** Reports the CoinGecko calls a piece of work made, whether or not it succeeded. */
+type Spent = (calls: number) => Promise<unknown>;
+
 interface Deps {
   store: Store;
   /** Null when the server has no API keys. */
-  run: ((wallet: string, on: Progress) => Promise<Report>) | null;
+  run: ((wallet: string, on: Progress, spent: Spent) => Promise<Report>) | null;
 }
 
 const stream = (run: Parameters<typeof reportStream>[0]) =>
@@ -63,12 +68,17 @@ function visitor(request: Request, day: string): string {
   return createHash("sha256").update(`${day}|${ip}`).digest("hex").slice(0, 24);
 }
 
+const today = () => new Date().toISOString().slice(0, 10);
+
+const spentFrom = (store: Store): Spent => (calls) => store.hit(`calls:${today()}`, DAY, calls);
+
 /** Counts a new piece of work, and refuses it when the visitor or the site has had enough. */
 async function overLimit(request: Request, store: Store, kind: string, perVisitor: number, perDay: number) {
   const now = Date.now();
-  const day = new Date(now).toISOString().slice(0, 10);
+  const day = today();
   if ((await store.hit(`${kind}:visitor:${visitor(request, day)}`, HOUR)) > perVisitor) return refuse(429, "too_many", HOUR);
-  if ((await store.hit(`${kind}:day:${day}`, DAY)) > perDay) {
+  const broke = Number(await store.get(`calls:${day}`)) >= DAILY_CALLS;
+  if (broke || (await store.hit(`${kind}:day:${day}`, DAY)) > perDay) {
     return refuse(429, "daily_limit", Math.ceil((Date.parse(day) + DAY * 1000 - now) / 1000));
   }
   return null;
@@ -90,7 +100,7 @@ export async function handleAnalyze(request: Request, { store, run }: Deps): Pro
   if (refused) return refused;
 
   return stream(async (on) => {
-    const report = await run(wallet, on);
+    const report = await run(wallet, on, spentFrom(store));
     const gaps = report.excluded.some((x) => x.reason === "no_data" || x.reason === "unreadable");
     if (!gaps) await store.set(key, JSON.stringify(report), KEEP);
     return report;
@@ -121,7 +131,7 @@ function sampleTrade(): TriedTrade {
 /** Body: {"mint", "boughtAt", "soldAt"?, "usd"}, times in unix seconds. {"mint": "sample"} needs no keys. */
 export async function handleTrade(
   request: Request,
-  { store, run }: { store: Store; run: ((trade: Trade) => Promise<TriedTrade>) | null },
+  { store, run }: { store: Store; run: ((trade: Trade, spent: Spent) => Promise<TriedTrade>) | null },
 ): Promise<Response> {
   const body = await readBody(request);
   if (body?.mint === "sample") return Response.json({ trade: sampleTrade() });
@@ -136,7 +146,7 @@ export async function handleTrade(
   if (refused) return refused;
 
   try {
-    const tried = await run(trade);
+    const tried = await run(trade, spentFrom(store));
     await store.set(key, JSON.stringify(tried), KEEP);
     return Response.json({ trade: tried }, { headers: { "cache-control": "no-store" } });
   } catch (e) {

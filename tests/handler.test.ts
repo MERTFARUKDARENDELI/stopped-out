@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Position, Report } from "../lib/analyze.ts";
-import { DAILY_LIMIT, TRADE_VISITOR_LIMIT, VISITOR_LIMIT, handleAnalyze, handleTrade } from "../lib/handler.ts";
+import { DAILY_CALLS, DAILY_LIMIT, TRADE_VISITOR_LIMIT, VISITOR_LIMIT, handleAnalyze, handleTrade } from "../lib/handler.ts";
 import { MemoryStore } from "../lib/store.ts";
 import type { StreamEvent } from "../lib/stream.ts";
 import { TradeError, type TriedTrade } from "../lib/trade.ts";
@@ -181,5 +181,32 @@ describe("one trade", () => {
     expect(trade.entryTx).toBeTruthy();
     expect(trade).not.toHaveProperty("buyTx");
     expect((await post(good)).status).toBe(503);
+  });
+});
+
+describe("daily call budget", () => {
+  const trade = { mint: "38LpejtCWvS7vcVaZThmhewdTSfaxVuJNgDFf75spump", boughtAt: Math.floor(Date.now() / 1000) - 7_200, usd: 100 };
+  const send = (body: unknown) => new Request("http://localhost/", { method: "POST", body: JSON.stringify(body) });
+  const trying = (store: MemoryStore, usd: number, spend: number, fails = false) =>
+    handleTrade(send({ ...trade, usd }), {
+      store,
+      run: async (_t, spent) => {
+        await spent(spend);
+        if (fails) throw new TradeError("no_pool");
+        return { mint: "X" } as TriedTrade;
+      },
+    });
+  const analyzing = (store: MemoryStore) =>
+    handleAnalyze(send({ wallet: W1 }), { store, run: async (w, _on, spent) => (await spent(1), makeReport(w)) });
+
+  it("is shared by both endpoints, and failed work counts too", async () => {
+    const store = new MemoryStore();
+    expect((await trying(store, 1, DAILY_CALLS - 1, true)).status).toBe(404);
+    expect((await trying(store, 2, 1)).status).toBe(200);
+    const no = await trying(store, 3, 1);
+    expect(no.status).toBe(429);
+    expect(await no.json()).toEqual({ error: "daily_limit" });
+    expect((await analyzing(store)).status).toBe(429);
+    expect((await trying(store, 2, 1)).status).toBe(200); // from the cache
   });
 });

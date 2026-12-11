@@ -2,8 +2,8 @@
 export interface Store {
   get(key: string): Promise<string | null>;
   set(key: string, value: string, seconds: number): Promise<void>;
-  /** Adds one and returns the count. The count starts over `seconds` after the first hit. */
-  hit(key: string, seconds: number): Promise<number>;
+  /** Adds `by` (one if left out) and returns the count. It starts over `seconds` after the first hit. */
+  hit(key: string, seconds: number, by?: number): Promise<number>;
 }
 
 export class MemoryStore implements Store {
@@ -34,13 +34,13 @@ export class MemoryStore implements Store {
     this.items.set(key, { value, until: this.now() + seconds * 1000 });
   }
 
-  async hit(key: string, seconds: number) {
+  async hit(key: string, seconds: number, by = 1) {
     const item = this.items.get(key);
     if (!item || item.until <= this.now()) {
-      await this.set(key, "1", seconds);
-      return 1;
+      await this.set(key, String(by), seconds);
+      return by;
     }
-    item.value = String(Number(item.value) + 1);
+    item.value = String(Number(item.value) + by);
     return Number(item.value);
   }
 
@@ -70,8 +70,8 @@ export class RedisStore implements Store {
     await this.send([["SET", key, value, "EX", seconds]]);
   }
 
-  async hit(key: string, seconds: number) {
-    const [count] = await this.send([["INCR", key], ["EXPIRE", key, seconds, "NX"]]);
+  async hit(key: string, seconds: number, by = 1) {
+    const [count] = await this.send([["INCRBY", key, by], ["EXPIRE", key, seconds, "NX"]]);
     return Number(count);
   }
 
@@ -102,6 +102,6 @@ export function withFallback(main: Store, spare: Store): Store {
   return {
     get: (k) => or(() => main.get(k), () => spare.get(k)),
     set: (k, v, s) => or(() => main.set(k, v, s), () => spare.set(k, v, s)),
-    hit: (k, s) => or(() => main.hit(k, s), () => spare.hit(k, s)),
+    hit: (k, s, by) => or(() => main.hit(k, s, by), () => spare.hit(k, s, by)),
   };
 }

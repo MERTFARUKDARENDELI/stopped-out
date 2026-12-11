@@ -10,8 +10,14 @@ export function POST(request: Request) {
   return handleTrade(request, {
     store: getStore(),
     run: apiKey
-      ? (trade) =>
-          tryTrade({ ...trade, source: new CoinGecko({ apiKey, maxCalls: 150 }), now: Math.floor(Date.now() / 1000) })
+      ? async (trade, spent) => {
+          const source = new CoinGecko({ apiKey, maxCalls: 100 });
+          try {
+            return await tryTrade({ ...trade, source, now: Math.floor(Date.now() / 1000) });
+          } finally {
+            await spent(source.calls);
+          }
+        }
       : null,
   });
 }
