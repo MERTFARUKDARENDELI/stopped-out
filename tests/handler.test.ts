@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Position, Report } from "../lib/analyze.ts";
-import { DAILY_CALLS, DAILY_LIMIT, TRADE_VISITOR_LIMIT, VISITOR_LIMIT, handleAnalyze, handleTrade } from "../lib/handler.ts";
+import { AT_ONCE, DAILY_CALLS, DAILY_LIMIT, TRADE_VISITOR_LIMIT, VISITOR_LIMIT, handleAnalyze, handleTrade } from "../lib/handler.ts";
 import { MemoryStore } from "../lib/store.ts";
 import type { StreamEvent } from "../lib/stream.ts";
 import { TradeError, type TriedTrade } from "../lib/trade.ts";
@@ -104,6 +104,63 @@ describe("limits", () => {
     const { ask, store } = setup();
     await ask(W1, "203.0.113.77");
     expect([...store.keys()].join()).not.toContain("203.0.113.77");
+  });
+});
+
+describe("many at once", () => {
+  /** Analyses that go on until they are told to stop. */
+  function slow() {
+    const store = new MemoryStore();
+    const open: (() => void)[] = [];
+    let fail = false;
+    const ask = (wallet: string, ip: string) =>
+      handleAnalyze(
+        new Request("http://localhost/api/analyze", { method: "POST", body: JSON.stringify({ wallet }), headers: { "x-real-ip": ip } }),
+        {
+          store,
+          run: async (w) => {
+            await new Promise<void>((done) => open.push(done));
+            if (fail) throw new Error("x");
+            return makeReport(w);
+          },
+        },
+      );
+    return { store, open, ask, failing: () => (fail = true) };
+  }
+
+  it("refuses more than it can finish in time, and says when to come back", async () => {
+    const { ask, store } = slow();
+    for (let i = 0; i < AT_ONCE; i++) expect((await ask(addresses[i], `1.1.1.${i}`)).status).toBe(200);
+    const no = await ask(addresses[30], "2.2.2.2");
+    expect(no.status).toBe(503);
+    expect(await no.json()).toEqual({ error: "busy" });
+    expect(Number(no.headers.get("retry-after"))).toBeGreaterThan(0);
+    // A refusal costs the visitor nothing, and the sample never waits.
+    expect(store.keys().filter((k) => k.startsWith("analyze:visitor:"))).toHaveLength(AT_ONCE);
+    expect((await ask("sample", "2.2.2.2")).status).toBe(200);
+  });
+  it.each([false, true])("makes room when one ends (failed: %s)", async (failed) => {
+    const quiet = vi.spyOn(console, "error").mockImplementation(() => {});
+    const { ask, open, failing } = slow();
+    if (failed) failing();
+    const first = await ask(addresses[0], "1.1.1.0");
+    for (let i = 1; i < AT_ONCE; i++) await ask(addresses[i], `1.1.1.${i}`);
+    for (let i = 0; i < 3; i++) expect((await ask(addresses[30], "2.2.2.2")).status).toBe(503);
+    open[0]();
+    await first.text();
+    expect((await ask(addresses[30], "2.2.2.2")).status).toBe(200);
+    expect((await ask(addresses[31], "3.3.3.3")).status).toBe(503);
+    quiet.mockRestore();
+  });
+  it("makes room when a visitor is over the limit", async () => {
+    const { ask, open } = slow();
+    for (let i = 0; i < VISITOR_LIMIT; i++) {
+      const r = await ask(addresses[i], "1.1.1.1");
+      open[i]();
+      await r.text();
+    }
+    for (let i = 0; i < AT_ONCE * 2; i++) expect((await ask(addresses[40], "1.1.1.1")).status).toBe(429);
+    expect((await ask(addresses[40], "2.2.2.2")).status).toBe(200);
   });
 });
 

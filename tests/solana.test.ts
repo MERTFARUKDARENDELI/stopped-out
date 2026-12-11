@@ -148,6 +148,18 @@ describe("tokenBalances", () => {
   });
 });
 
+it("keeps one pace for every client that shares it", async () => {
+  const waits: number[] = [];
+  const pace = { next: 0 };
+  const client = () =>
+    new SolanaRpc({
+      url: "http://x", minGapMs: 1_000, pace, sleep: async (ms) => void waits.push(ms),
+      fetch: (async () => Response.json({ result: 1 })) as unknown as typeof fetch,
+    });
+  await Promise.all([client().slot(), client().slot(), client().slot()]);
+  expect(waits.map((w) => Math.round(w / 1_000))).toEqual([1, 2]);
+});
+
 describe("balanceOf", () => {
   const rpc = (value: unknown[]) =>
     new SolanaRpc({ url: "http://x", minGapMs: 0, fetch: (async () => Response.json({ result: { value } })) as unknown as typeof fetch });

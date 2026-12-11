@@ -1,7 +1,7 @@
 import { analyze } from "../../../lib/analyze.ts";
 import { CoinGecko } from "../../../lib/coingecko.ts";
 import { handleAnalyze } from "../../../lib/handler.ts";
-import { getStore, setting } from "../../../lib/server.ts";
+import { coinGeckoPace, getStore, heliusPace, setting } from "../../../lib/server.ts";
 import { SolanaRpc } from "../../../lib/solana.ts";
 
 /** A busy wallet takes about a minute. */
@@ -17,12 +17,12 @@ export function POST(request: Request) {
     run:
       apiKey && heliusKey
         ? async (wallet, on, spent) => {
-            const source = new CoinGecko({ apiKey, maxCalls: 600 });
+            const source = new CoinGecko({ apiKey, pace: coinGeckoPace, maxCalls: 600 });
             try {
               return await analyze({
                 wallet,
                 source,
-                rpc: new SolanaRpc({ url }),
+                rpc: new SolanaRpc({ url, pace: heliusPace }),
                 now: Math.floor(Date.now() / 1000),
                 onTotal: on.total,
                 onPosition: on.position,

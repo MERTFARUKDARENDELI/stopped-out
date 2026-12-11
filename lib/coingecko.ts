@@ -54,6 +54,8 @@ interface Options {
   /** Gap between request starts. 130 ms keeps us under 500 requests a minute. */
   minGapMs?: number;
   maxRetries?: number;
+  /** When the next request may start. Clients that share one keep the pace together. */
+  pace?: { next: number };
   /** Calls this client may make in all, so one odd wallet cannot use up the monthly quota. */
   maxCalls?: number;
 }
@@ -68,7 +70,7 @@ export class CoinGecko {
   private readonly minGapMs: number;
   private readonly maxRetries: number;
   private readonly maxCalls: number;
-  private nextSlot = 0;
+  private readonly pace: { next: number };
 
   constructor(o: Options) {
     if (!o.apiKey) throw new Error("The CoinGecko API key is empty");
@@ -76,6 +78,7 @@ export class CoinGecko {
     this.fetchFn = o.fetch ?? fetch;
     this.sleep = o.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.minGapMs = o.minGapMs ?? 130;
+    this.pace = o.pace ?? { next: 0 };
     this.maxRetries = o.maxRetries ?? 6;
     this.maxCalls = o.maxCalls ?? Infinity;
   }
@@ -116,8 +119,8 @@ export class CoinGecko {
 
   private async takeSlot(): Promise<void> {
     const now = Date.now();
-    const at = Math.max(now, this.nextSlot);
-    this.nextSlot = at + this.minGapMs;
+    const at = Math.max(now, this.pace.next);
+    this.pace.next = at + this.minGapMs;
     if (at > now) await this.sleep(at - now);
   }
 

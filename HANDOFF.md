@@ -50,6 +50,7 @@ Before the stream starts it can answer:
 | 400 | `not_a_wallet` | This is not a Solana address |
 | 429 | `too_many` | You have run 10 analyses this hour. Try later, or look at the sample |
 | 429 | `daily_limit` | Today's analyses are used up. The sample still works |
+| 503 | `busy` | Many people are here right now. Try again in a minute, or look at the sample |
 | 503 | `not_configured` | The server has no API keys |
 
 An answer is kept for 15 minutes; asking again in that time is instant and free.
