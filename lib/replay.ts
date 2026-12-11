@@ -47,7 +47,12 @@ export interface Outcome {
   result: "saved" | "too_early" | "untouched" | "unknown";
   /** Dollars the stop would have added (or cost, if negative). */
   deltaUsd: number;
+  /** Dollars the stop's sale brings in, for the tokens still left at that moment. */
   fillUsd?: number;
+  /** The price of that sale for one token, before our 1%. */
+  fillPrice?: number;
+  /** Dollars the wallet had already got from selling some of the tokens before the stop. */
+  soldBeforeUsd?: number;
   triggeredAt?: number;
   fillTx?: string;
   /** Why the answer is "unknown". */
@@ -166,12 +171,15 @@ export async function replay(
   if (lot.open > 0 && opts.priceNow === undefined) return unknown("no_price_now");
 
   const fillUsd = held * hit.price * (1 - HAIRCUT);
+  const soldBeforeUsd = lot.sells.filter((s) => s.time <= hit.time).reduce((s, x) => s + x.usd, 0);
   const real = after.reduce((s, x) => s + x.usd, 0) + lot.open * (opts.priceNow ?? 0) * (1 - HAIRCUT);
   const deltaUsd = fillUsd - real;
   return {
     result: deltaUsd >= 0 ? "saved" : "too_early",
     deltaUsd,
     fillUsd,
+    fillPrice: hit.price,
+    soldBeforeUsd,
     triggeredAt: hit.time,
     fillTx: hit.tx,
   };

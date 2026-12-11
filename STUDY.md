@@ -58,9 +58,42 @@ We publish the result whichever way it comes out. We do not call any stop the be
 
 We tested the program on ten other wallets while building it, and saw their results. Those wallets were picked by hand. Any of them that comes up in the random draw is skipped.
 
+## Result
+
+Run on 11 December 2026. The numbers are in [fixtures/study.json](fixtures/study.json).
+
+**With a fixed 20% stop, 46% of the 300 wallets would have more money, 37% would have less and 17% the same.** The 95%
+range for the first number is 40% to 51%. It includes half, so we cannot say whether this stop helps most wallets.
+
+| Stop | Wallets with more money (95% range) | Less | Same | Buys saved | Sold too early | Untouched | Can't tell |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Fixed 10% | 47% (41–53%) | 45% | 8% | 884 | 613 | 1,028 | 34 |
+| Fixed 15% | 47% (42–53%) | 40% | 13% | 779 | 512 | 1,231 | 37 |
+| Fixed 20% | 46% (40–51%) | 37% | 17% | 695 | 427 | 1,397 | 40 |
+| Fixed 30% | 45% (40–51%) | 31% | 23% | 589 | 305 | 1,624 | 41 |
+| Fixed 40% | 39% (34–45%) | 27% | 33% | 502 | 234 | 1,782 | 41 |
+| Trailing 10% | 48% (43–54%) | 45% | 6% | 1,075 | 878 | 575 | 31 |
+| Trailing 15% | 48% (42–53%) | 44% | 9% | 986 | 776 | 765 | 32 |
+| Trailing 20% | 50% (44–56%) | 40% | 10% | 914 | 642 | 966 | 37 |
+| Trailing 30% | 48% (43–54%) | 38% | 14% | 754 | 478 | 1,279 | 48 |
+| Trailing 40% | 47% (42–53%) | 31% | 22% | 654 | 327 | 1,531 | 47 |
+
+The order is the one we tested in, not a ranking. For every stop the middle wallet's change rounds to 0%.
+
+**The wallets.** We looked at 2,335 to find 300. Of the others, 1,777 were too busy, 175 had fewer than 5 buys and 83
+had fewer than 3 buys we could replay. The 300 wallets made 2,559 of the buys we tested, in 1,262 tokens.
+
+**Checking ourselves.** Of 21,514 transactions read from Solana, 17,858 matched CoinGecko's record and we corrected
+3,656. On 2,191 real sales our price was 1.9% too low in the middle case. It was within 2% on 40% of them and within 5%
+on 60%. So our prices are rough for a single buy, and our stops probably look a little worse than they really were.
+
 ## Changes
 
 **11 December 2026, before the first run.** A trial on six wallets checked that the program works. We did not look at
 what the stops did, only at how well our pricing matched real sales. That showed a bug: prices were read only from the
 pool of the buy, but 28% of sales in our earlier test data happened in another pool. The rule about following the pool
 with the most trading was added because of this. The trial's records were thrown away.
+
+**11 December 2026, after the run.** The method did not say what to do with a wallet that has more trades than we read.
+The program counted those as too busy. For 47 of the 1,777 we had seen 200 buys or fewer, so this is why they were left
+out. The result was not changed.

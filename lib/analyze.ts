@@ -22,7 +22,12 @@ export type Rpc = Pick<SolanaRpc, "transaction" | "tokenBalances">;
 export interface StopResult {
   result: Outcome["result"];
   deltaUsd: number;
+  /** Dollars the stop's sale brings in, for the tokens still left at that moment. */
   fillUsd?: number;
+  /** The price of that sale for one token, before our 1%. */
+  fillPrice?: number;
+  /** Dollars the wallet had already got from selling some of the tokens before the stop. */
+  soldBeforeUsd?: number;
   triggeredAt?: string;
   fillTx?: string;
   why?: Outcome["why"];
@@ -57,7 +62,7 @@ export interface Summary {
 export interface Report {
   wallet: string;
   window: { from: string; to: string; days: number };
-  openNow: { symbol: string; mint: string; costUsd: number; nowUsd: number; changePct: number; stopsHit: number[] }[];
+  openNow: { symbol: string; mint: string; costUsd: number; nowUsd: number; priceUsd: number; changePct: number; stopsHit: number[] }[];
   summary: Summary[];
   crowd: null;
   positions: Position[];
@@ -128,6 +133,8 @@ export async function replayAll(
       result: r.result,
       deltaUsd: r.deltaUsd,
       fillUsd: r.fillUsd,
+      fillPrice: r.fillPrice,
+      soldBeforeUsd: r.soldBeforeUsd,
       triggeredAt: r.triggeredAt === undefined ? undefined : iso(r.triggeredAt),
       fillTx: r.fillTx,
       why: r.why,
@@ -328,6 +335,7 @@ export async function analyze(o: {
       mint,
       costUsd,
       nowUsd,
+      priceUsd: price,
       changePct: (nowUsd / costUsd - 1) * 100,
       stopsHit: STOPS.filter((s) => mineP.some((p) => p.perStop[`fixed-${s}`].triggeredAt)),
     });

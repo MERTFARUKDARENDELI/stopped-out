@@ -97,6 +97,10 @@ describe("fixed stop", () => {
       fixed(20), market([[100, 1.4], [400, 0.8]]), { now });
     expect(r.fillUsd).toBeCloseTo(net(40));
     expect(r.deltaUsd).toBeCloseTo(net(40) - 10);
+    // The price of the trade it sells into, whatever part was left; and the $70 already taken.
+    expect(r.fillPrice).toBe(0.8);
+    expect(r.soldBeforeUsd).toBe(70);
+    expect(r.soldBeforeUsd! + r.fillUsd! - 80).toBeCloseTo(r.deltaUsd);
   });
   it("values tokens still held at today's price", async () => {
     const r = await replay(lot(), fixed(20), market([[400, 0.8], [9000, 0.1]]), { now, priceNow: 0.1 });

@@ -1,0 +1,205 @@
+{
+  "ranAt": "2026-12-11T14:27:30.332Z",
+  "sampledDay": "2026-11-11",
+  "screened": 2335,
+  "few": 175,
+  "bot": 1777,
+  "thin": 83,
+  "failed": 0,
+  "wallets": 300,
+  "buys": 2559,
+  "tokens": 1262,
+  "chain": {
+    "read": 21514,
+    "matched": 17858,
+    "corrected": 3656
+  },
+  "sells": {
+    "count": 2191,
+    "medianPct": -1.9028973479401912,
+    "within2Pct": 40.43815609310817,
+    "within5Pct": 59.69876768598813
+  },
+  "rules": [
+    {
+      "kind": "fixed",
+      "stop": 10,
+      "helped": 141,
+      "hurt": 136,
+      "same": 23,
+      "cannotTell": 0,
+      "helpedPct": 47,
+      "helpedLow": 41.425780716856494,
+      "helpedHigh": 52.6500798631299,
+      "medianChangePct": 0,
+      "buys": {
+        "saved": 884,
+        "tooEarly": 613,
+        "untouched": 1028,
+        "unknown": 34
+      }
+    },
+    {
+      "kind": "fixed",
+      "stop": 15,
+      "helped": 142,
+      "hurt": 120,
+      "same": 38,
+      "cannotTell": 0,
+      "helpedPct": 47.333333333333336,
+      "helpedLow": 41.752799159808596,
+      "helpedHigh": 52.981299133512664,
+      "medianChangePct": 0,
+      "buys": {
+        "saved": 779,
+        "tooEarly": 512,
+        "untouched": 1231,
+        "unknown": 37
+      }
+    },
+    {
+      "kind": "fixed",
+      "stop": 20,
+      "helped": 137,
+      "hurt": 111,
+      "same": 52,
+      "cannotTell": 0,
+      "helpedPct": 45.666666666666664,
+      "helpedLow": 40.120190611211704,
+      "helpedHigh": 51.32271911543533,
+      "medianChangePct": 0,
+      "buys": {
+        "saved": 695,
+        "tooEarly": 427,
+        "untouched": 1397,
+        "unknown": 40
+      }
+    },
+    {
+      "kind": "fixed",
+      "stop": 30,
+      "helped": 136,
+      "hurt": 94,
+      "same": 70,
+      "cannotTell": 0,
+      "helpedPct": 45.33333333333333,
+      "helpedLow": 39.79441581242692,
+      "helpedHigh": 50.99025620088528,
+      "medianChangePct": 0,
+      "buys": {
+        "saved": 589,
+        "tooEarly": 305,
+        "untouched": 1624,
+        "unknown": 41
+      }
+    },
+    {
+      "kind": "fixed",
+      "stop": 40,
+      "helped": 118,
+      "hurt": 82,
+      "same": 100,
+      "cannotTell": 0,
+      "helpedPct": 39.33333333333333,
+      "helpedLow": 33.97381566402702,
+      "helpedHigh": 44.962577509258,
+      "medianChangePct": 0,
+      "buys": {
+        "saved": 502,
+        "tooEarly": 234,
+        "untouched": 1782,
+        "unknown": 41
+      }
+    },
+    {
+      "kind": "trailing",
+      "stop": 10,
+      "helped": 145,
+      "hurt": 136,
+      "same": 19,
+      "cannotTell": 0,
+      "helpedPct": 48.333333333333336,
+      "helpedLow": 42.73534010031743,
+      "helpedHigh": 53.97347133300835,
+      "medianChangePct": 0,
+      "buys": {
+        "saved": 1075,
+        "tooEarly": 878,
+        "untouched": 575,
+        "unknown": 31
+      }
+    },
+    {
+      "kind": "trailing",
+      "stop": 15,
+      "helped": 143,
+      "hurt": 131,
+      "same": 26,
+      "cannotTell": 0,
+      "helpedPct": 47.66666666666667,
+      "helpedLow": 42.08006536261767,
+      "helpedHigh": 53.31227064403843,
+      "medianChangePct": 0,
+      "buys": {
+        "saved": 986,
+        "tooEarly": 776,
+        "untouched": 765,
+        "unknown": 32
+      }
+    },
+    {
+      "kind": "trailing",
+      "stop": 20,
+      "helped": 150,
+      "hurt": 119,
+      "same": 31,
+      "cannotTell": 0,
+      "helpedPct": 50,
+      "helpedLow": 44.37784961119509,
+      "helpedHigh": 55.622150388804904,
+      "medianChangePct": 0.0033189731965994934,
+      "buys": {
+        "saved": 914,
+        "tooEarly": 642,
+        "untouched": 966,
+        "unknown": 37
+      }
+    },
+    {
+      "kind": "trailing",
+      "stop": 30,
+      "helped": 145,
+      "hurt": 113,
+      "same": 42,
+      "cannotTell": 0,
+      "helpedPct": 48.333333333333336,
+      "helpedLow": 42.73534010031743,
+      "helpedHigh": 53.97347133300835,
+      "medianChangePct": 0,
+      "buys": {
+        "saved": 754,
+        "tooEarly": 478,
+        "untouched": 1279,
+        "unknown": 48
+      }
+    },
+    {
+      "kind": "trailing",
+      "stop": 40,
+      "helped": 142,
+      "hurt": 93,
+      "same": 65,
+      "cannotTell": 0,
+      "helpedPct": 47.333333333333336,
+      "helpedLow": 41.752799159808596,
+      "helpedHigh": 52.981299133512664,
+      "medianChangePct": 0,
+      "buys": {
+        "saved": 654,
+        "tooEarly": 327,
+        "untouched": 1531,
+        "unknown": 47
+      }
+    }
+  ]
+}

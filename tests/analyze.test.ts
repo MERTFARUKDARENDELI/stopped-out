@@ -126,6 +126,7 @@ describe("analyze", () => {
     expect(r.openNow).toEqual([expect.objectContaining({ symbol: "ABC", stopsHit: [10, 15, 20, 30, 40] })]);
     expect(r.openNow[0].nowUsd).toBeCloseTo(30);
     expect(r.openNow[0].changePct).toBeCloseTo(-70);
+    expect(r.openNow[0].priceUsd).toBe(0.3);
   });
 });
 
