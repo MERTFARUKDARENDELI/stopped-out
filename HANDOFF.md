@@ -69,6 +69,10 @@ from Solana at all is not counted; it is in `excluded` as `unreadable`. "Can't t
 already got $15.81 from selling part of it. The stop would have sold the rest for $5.49: $21.30 in all." That total minus
 `actualUsd` is `deltaUsd`. On the chart the sale is at `fillPrice`; never divide `fillUsd` by `amount`.
 
+**The logo** is `public/logo.png` (512 px, black square), for the header if you want it: `<Image src="/logo.png" …>`.
+The tab icon, the phone icon and the picture shown when the link is shared come from files in `app/`
+(`favicon.ico`, `icon.png`, `apple-icon.png`, `opengraph-image.jpg`, `twitter-image.jpg`); they need no code.
+
 **The sample wallet** belongs to somebody we do not know. Call it "Sample wallet", do not show its address or link to its
 own transactions (`buyTx`), and do not use it in the video. The video needs a wallet whose owner said yes.
 

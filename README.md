@@ -1,5 +1,7 @@
 # Stopped Out
 
+![Stopped Out: Would a stop-loss have saved you?](app/opengraph-image.jpg)
+
 **Would a stop-loss have saved you money, or sold you too early?**
 
 Paste a Solana wallet. Stopped Out takes the tokens it really bought and replays each one with ten stop-losses:
