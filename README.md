@@ -113,14 +113,17 @@ npm test && npm run typecheck && npm run lint && npm run build
 
 ## How CoinGecko API is used
 
-| Data | Used for |
-| --- | --- |
-| Wallet trades | Finding what the wallet bought and sold, and in which pool |
-| Pool candles | Finding the moments when a stop could have been hit |
-| Pool trades in a time range | Finding the exact trade that would have triggered the stop, and the price after it |
-| Wallet balances | The current price of tokens still held |
-| Token pools | Following a token when it moves to another pool |
-| Token price | Checking that a new stop is below the price now |
+Seven onchain endpoints, all on Solana. Each is called in [lib/coingecko.ts](lib/coingecko.ts).
+
+| Data | Endpoint | Used for |
+| --- | --- | --- |
+| Wallet trades | `/onchain/networks/solana/wallets/{wallet}/trades` | Finding what the wallet bought and sold, and in which pool |
+| Pool candles | `/onchain/networks/solana/pools/{pool}/ohlcv/{timeframe}` | Finding the moments when a stop could have been hit |
+| Pool trades in a time range | `/onchain/networks/solana/pools/{pool}/trades/range` | Finding the exact trade that would have triggered the stop, and the price after it |
+| Wallet balances | `/onchain/wallets/{wallet}/balances` | The current price of tokens still held |
+| Token pools | `/onchain/networks/solana/tokens/{token}/pools` | Following a token when it moves to another pool |
+| Several tokens | `/onchain/networks/solana/tokens/multi/{tokens}` | The token names shown next to each buy |
+| Token price | `/onchain/simple/networks/solana/token_price/{token}` | Checking that a new stop is below the price now |
 
 Candles alone can only say that a low price happened some time in those minutes. The trades tell which second, and
 at what price the next trades went through.
