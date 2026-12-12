@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { Position } from "../lib/analyze.ts";
 import { BuyRow, OpenNow, StopTable } from "./Results.tsx";
 import { ShareCard } from "./ShareCard.tsx";
-import { analyzeError, readLines, ruleKey, verdict, type ReportHead } from "./words.ts";
+import { analyzeError, readLines, ruleKey, sampleLine, verdict, type ReportHead } from "./words.ts";
 
 type State =
   | { step: "idle" }
@@ -123,7 +123,7 @@ export function Analyzer() {
       {(positions.length > 0 || report) && (
         <div className="mt-4">
           <p className="text-sm opacity-70">
-            {isSample ? "Sample wallet: a real wallet recorded on 11 Dec 2026." : "This wallet."}
+            {isSample && report ? sampleLine(report.window.to) : "This wallet."}
             {days ? ` Buys from the last ${days} days.` : ""}
           </p>
           {fixed20 ? <p className="mt-2 text-2xl font-semibold leading-snug">{verdict(fixed20)}</p> : null}

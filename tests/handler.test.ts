@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Position, Report } from "../lib/analyze.ts";
-import { AT_ONCE, AT_ONCE_EACH, DAILY_CALLS, DAILY_LIMIT, TRADE_VISITOR_LIMIT, VISITOR_LIMIT, handleAnalyze, handleTrade } from "../lib/handler.ts";
+import { AT_ONCE, AT_ONCE_EACH, DAILY_CALLS, DAILY_LIMIT, TRADE_VISITOR_LIMIT, VISITOR_LIMIT, handleAnalyze, handleTrade, pickSampleTrade } from "../lib/handler.ts";
 import { MemoryStore } from "../lib/store.ts";
 import type { StreamEvent } from "../lib/stream.ts";
 import { TradeError, type TriedTrade } from "../lib/trade.ts";
@@ -236,6 +236,18 @@ describe("one trade", () => {
     for (let i = 0; i < TRADE_VISITOR_LIMIT; i++) expect((await ask({ ...good, usd: i + 1 })).status).toBe(200);
     expect(await ask({ ...good, usd: 999 })).toEqual({ status: 429, body: { error: "too_many" } });
     expect((await ask({ ...good, usd: 999 }, "2.2.2.2")).status).toBe(200);
+  });
+  it("picks the sample trade by a rule, so a new sample needs no code change", () => {
+    const buy = (symbol: string, status: Position["status"], costUsd: number, results: string[]) =>
+      ({ symbol, status, costUsd, perStop: Object.fromEntries(results.map((result, i) => [`k${i}`, { result }])) }) as unknown as Position;
+    const picked = pickSampleTrade([
+      buy("OPEN", "open", 5, ["saved", "too_early", "untouched"]),
+      buy("PLAIN", "sold", 10, ["untouched", "untouched"]),
+      buy("BIG", "sold", 90, ["saved", "too_early", "untouched"]),
+      buy("SMALL", "sold", 20, ["saved", "too_early", "untouched"]),
+    ]);
+    expect(picked?.symbol).toBe("SMALL");
+    expect(pickSampleTrade([buy("OPEN", "open", 5, ["saved"])])).toBeUndefined();
   });
   it("shows a recorded trade without keys", async () => {
     const post = (body: unknown) => handleTrade(new Request("http://localhost/api/trade", { method: "POST", body: JSON.stringify(body) }), { store: new MemoryStore(), run: null });

@@ -177,6 +177,12 @@ export function stopLine(candles: number[][], entry: number, kind: Kind, stop: n
 }
 
 /** What the stop's sale brings in. Money from earlier sales is named too, or the total would not add up. */
+/** "Sample wallet: a real wallet recorded on 11 Dec 2026.", dated from the record itself (UTC). */
+export function sampleLine(recordedAt: string): string {
+  const day = new Date(recordedAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return `Sample wallet: a real wallet recorded on ${day}.`;
+}
+
 /** How every stop sale on the page is priced. Shown under the totals, so the guess is never hidden. */
 export const STOP_SALE_RULE = "A stop's sale is priced at the worst trade of the next 10 seconds, minus 1% for costs.";
 

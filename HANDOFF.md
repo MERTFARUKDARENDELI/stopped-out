@@ -81,6 +81,15 @@ The tab icon, the phone icon and the picture shown when the link is shared come 
 **The sample wallet** belongs to somebody we do not know. Call it "Sample wallet", do not show its address or link to its
 own transactions (`buyTx`), and do not use it in the video. The video needs a wallet whose owner said yes.
 
+**Recording a new sample** (for example a wallet whose owner said yes). Nothing in the code names a token of the sample:
+the date on the page comes from the record, and "Try one trade" picks its buy by a rule (`pickSampleTrade`).
+
+1. `npm run analyze <address>` (needs the keys in `.env.local`). It writes `probe-output/analysis.json`, which git ignores.
+2. Copy it into the sample, one line, without the run's timings:
+   `node -e "const [r]=require('./probe-output/analysis.json');delete r.seconds;delete r.cgCalls;delete r.rpcCalls;require('fs').writeFileSync('fixtures/sample.json',JSON.stringify(r))"`
+3. `npm run verify` must say "Everything matches", then `npm test`.
+4. Update the numbers that quote the sample: README ("Judging? Start here", the screenshots in `docs/`) and the video script.
+
 **Comparing with the study.** Show that part only when `crowd` is not null. Today it is always null.
 
 ## Calling "Try one trade"
