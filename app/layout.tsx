@@ -43,7 +43,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             <a className="underline" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
               CoinGecko API
             </a>
-            . Transactions checked against Solana. Not financial advice.
+            . Transactions checked against Solana. Not financial advice.{" "}
+            <a className="underline" href="https://x.com/_Stopped_Out" target="_blank" rel="noopener noreferrer">
+              @_Stopped_Out on X
+            </a>
           </div>
         </footer>
       </body>

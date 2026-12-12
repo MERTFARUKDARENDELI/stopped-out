@@ -19,7 +19,7 @@ It does not name a best stop and does not predict anything. It shows what would 
 No wallet? Try one trade: give a token, a time and an amount. Holding something now? Set a real stop-loss through
 Jupiter, signed by your own wallet.
 
-**Live:** https://stopped-out.vercel.app
+**Live:** https://stopped-out.vercel.app · **On X:** [@_Stopped_Out](https://x.com/_Stopped_Out)
 
 ## Judging? Start here
 
