@@ -92,7 +92,11 @@ describe("stop line and stop errors", async () => {
 });
 
 describe("what the 1% changes, and the study in one line", async () => {
-  const { costlier, STOP_SALE_RULE, studyLine } = await import("../components/words.ts");
+  const { costlier, STOP_SALE_RULE, studyLine, sampleLine } = await import("../components/words.ts");
+  it("dates the sample from its own record", () => {
+    expect(sampleLine("2026-12-11T19:13:35.000Z")).toBe("Sample wallet: a real wallet recorded on 11 Dec 2026.");
+    expect(sampleLine("2026-12-13T00:30:00.000Z")).toBe("Sample wallet: a real wallet recorded on 13 Dec 2026.");
+  });
   it("gives the total if each sale had cost 2%", () => {
     expect(costlier(s({ deltaUsd: -8.69, deltaAt2PctUsd: -13.28 }))).toBe("−$13.28 if each sale cost 2%");
     expect(costlier(s({ deltaUsd: 32.5, deltaAt2PctUsd: 23.15 }))).toBe("+$23.15 if each sale cost 2%");

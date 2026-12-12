@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import sample from "../fixtures/sample.json" with { type: "json" };
 import { isWallet } from "./address.ts";
-import type { Report } from "./analyze.ts";
+import type { Position, Report } from "./analyze.ts";
 import { CoinGeckoError } from "./coingecko.ts";
 import { JupiterError } from "./jupiter.ts";
 import { CASH } from "./positions.ts";
@@ -146,9 +146,19 @@ function readTrade(body: Record<string, unknown> | null, now: number): Trade | "
   return { mint, boughtAt, ...(sold !== undefined && { soldAt: sold }), usd };
 }
 
+/**
+ * The sample buy shown by "Try one trade": a sold buy whose ten stops disagree the most, the smallest of those.
+ * A rule rather than a name, so a newly recorded sample needs no code change.
+ */
+export function pickSampleTrade(positions: Position[]): Position | undefined {
+  const kinds = (p: Position) => new Set(Object.values(p.perStop).map((r) => r.result)).size;
+  return positions.filter((p) => p.status === "sold").toSorted((a, b) => kinds(b) - kinds(a) || a.costUsd - b.costUsd)[0];
+}
+
 /** A recorded buy of the sample wallet, in the shape of a tried trade. */
-function sampleTrade(): TriedTrade {
-  const position = (sample as unknown as Report).positions.find((p) => p.symbol === "Minechy" && p.status === "sold")!;
+function sampleTrade(): TriedTrade | null {
+  const position = pickSampleTrade((sample as unknown as Report).positions);
+  if (!position) return null;
   return Object.fromEntries(
     Object.entries({ ...position, entryTx: position.buyTx }).filter(([k]) => k !== "buyTx" && k !== "chainCheck"),
   ) as unknown as TriedTrade;
@@ -160,7 +170,10 @@ export async function handleTrade(
   { store, run }: { store: Store; run: ((trade: Trade, spent: Spent) => Promise<TriedTrade>) | null },
 ): Promise<Response> {
   const body = await readBody(request);
-  if (body?.mint === "sample") return Response.json({ trade: sampleTrade() });
+  if (body?.mint === "sample") {
+    const trade = sampleTrade();
+    return trade ? Response.json({ trade }) : refuse(503, "not_configured");
+  }
   const trade = readTrade(body, Math.floor(Date.now() / 1000));
   if (typeof trade === "string") return Response.json({ error: "bad_trade", field: trade }, { status: 400 });
   if (!run) return refuse(503, "not_configured");
