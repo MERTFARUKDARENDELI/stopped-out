@@ -46,6 +46,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
             . Transactions checked against Solana. Not financial advice.{" "}
             <a className="underline" href="https://x.com/_Stopped_Out" target="_blank" rel="noopener noreferrer">
               @_Stopped_Out on X
+            </a>{" "}
+            ·{" "}
+            <a className="underline" href="mailto:stoppedout27@gmail.com">
+              stoppedout27@gmail.com
             </a>
           </div>
         </footer>

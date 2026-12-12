@@ -19,7 +19,7 @@ It does not name a best stop and does not predict anything. It shows what would 
 No wallet? Try one trade: give a token, a time and an amount. Holding something now? Set a real stop-loss through
 Jupiter, signed by your own wallet.
 
-**Live:** https://stopped-out.vercel.app · **On X:** [@_Stopped_Out](https://x.com/_Stopped_Out)
+**Live:** https://stopped-out.vercel.app · **On X:** [@_Stopped_Out](https://x.com/_Stopped_Out) · **Contact:** stoppedout27@gmail.com
 
 ## Judging? Start here
 
@@ -161,6 +161,7 @@ have passed.
 - API keys stay on the server. Nothing in the browser or the logs shows them.
 - A visitor's address on the internet is never stored, only a hash of it that changes every day.
 - Token names are written by strangers, so they are always shown as plain text.
+- Found a problem? Write to stoppedout27@gmail.com. See [SECURITY.md](SECURITY.md).
 
 ## License
 
