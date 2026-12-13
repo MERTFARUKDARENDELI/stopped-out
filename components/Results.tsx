@@ -102,7 +102,14 @@ export function StopTable({ summary, picked, onPick }: { summary: Summary[]; pic
                           className={`w-full rounded px-2 py-1 text-left ${on ? "bg-black/10 ring-1 ring-black/30 dark:bg-white/15 dark:ring-white/40" : "hover:bg-black/5 dark:hover:bg-white/10"}`}
                         >
                           <span className="block font-medium tabular-nums">{signedUsd(s.deltaUsd)}</span>
-                          {costlier(s) ? <span className="block text-xs tabular-nums opacity-60">{costlier(s)}</span> : null}
+                          {costlier(s) ? (
+                            <span className="block text-xs tabular-nums opacity-60">
+                              {/* Keep a sign with its amount: a lone "−" at a line end reads as a dash. */}
+                              {costlier(s)!
+                                .split(/([+−]\$[\d,.]+)/)
+                                .map((part, i) => (i % 2 ? <span key={i} className="whitespace-nowrap">{part}</span> : part))}
+                            </span>
+                          ) : null}
                           <span className="block text-xs opacity-70">
                             {RESULT_NAME.saved} {s.saved} · {RESULT_NAME.too_early} {s.tooEarly} · {RESULT_NAME.untouched} {s.untouched}
                             {s.unknown ? ` · ${RESULT_NAME.unknown} ${s.unknown}` : ""}
