@@ -112,8 +112,8 @@ What it checks:
 - Each stop sale: the trade it points to is on Solana, succeeded, came within 10 seconds of the stop and traded that token.
 - Each total, also at 2% and 5%: it equals the sum of its buys.
 
-What it does not check: the price. A stop sale is what would have happened. The trade it points to is someone else's
-real sale in the same pool, so it shows that the price existed, not what a stop would have got. How close our prices are
+What it does not check: the price. A stop sale is what would have happened. The trade it points to is the lowest-priced
+trade of that token in the same pool in those 10 seconds, a buy or a sale by someone else, so it shows that the price existed, not what a stop would have got. How close our prices are
 to real sales is on the [Proof](https://stopped-out.vercel.app/proof) page: within 5% for 60% of 2,191 sales.
 
 Checks for developers:
