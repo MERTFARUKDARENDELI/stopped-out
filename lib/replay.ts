@@ -10,9 +10,12 @@ export const HAIRCUT = 0.01;
 /** A costlier sale, shown next to every total so a reader can see how much the 1% matters. */
 export const COSTLIER = 0.02;
 
-/** What a stop would have added if its sale had cost COSTLIER instead of HAIRCUT. */
-export function atCostlierSale(r: { deltaUsd: number; fillUsd?: number }): number {
-  return r.deltaUsd - ((r.fillUsd ?? 0) * (COSTLIER - HAIRCUT)) / (1 - HAIRCUT);
+/** A stress test: our own pricing test misses real sales by more than 5% four times in ten. */
+export const STRESS = 0.05;
+
+/** What a stop would have added if its sale had cost `cost` instead of HAIRCUT. */
+export function atCostlierSale(r: { deltaUsd: number; fillUsd?: number }, cost = COSTLIER): number {
+  return r.deltaUsd - ((r.fillUsd ?? 0) * (cost - HAIRCUT)) / (1 - HAIRCUT);
 }
 
 /** A stop rarely fills at its own price, so we take the worst price of these seconds. */

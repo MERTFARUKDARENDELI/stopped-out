@@ -2,7 +2,7 @@ import type { ApiTrade, Candle, CoinGecko } from "./coingecko.ts";
 import { createMarket } from "./market.ts";
 import { distinct, toFills, toLots, type Fill, type Lot } from "./positions.ts";
 import { sellError } from "./proof.ts";
-import { HAIRCUT, atCostlierSale, entryPrice, replay, type Market, type Outcome, type Rule } from "./replay.ts";
+import { HAIRCUT, STRESS, atCostlierSale, entryPrice, replay, type Market, type Outcome, type Rule } from "./replay.ts";
 import { chainFills, readTx, type ChainTx, type SolanaRpc } from "./solana.ts";
 
 const WSOL = "So11111111111111111111111111111111111111112";
@@ -56,6 +56,8 @@ export interface Summary {
   deltaUsd: number;
   /** The same total if every stop's sale had cost 2% instead of 1%. */
   deltaAt2PctUsd: number;
+  /** The same total at 5%. Missing in reports kept from before it existed. */
+  deltaAt5PctUsd?: number;
   saved: number;
   tooEarly: number;
   untouched: number;
@@ -132,6 +134,7 @@ export function summarize(positions: Position[]): Summary[] {
       stop: rule.pct,
       deltaUsd: rs.reduce((s, r) => s + r.deltaUsd, 0),
       deltaAt2PctUsd: rs.reduce((s, r) => s + atCostlierSale(r), 0),
+      deltaAt5PctUsd: rs.reduce((s, r) => s + atCostlierSale(r, STRESS), 0),
       saved: count("saved"),
       tooEarly: count("too_early"),
       untouched: count("untouched"),

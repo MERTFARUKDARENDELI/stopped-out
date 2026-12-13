@@ -70,7 +70,8 @@ already got $15.81 from selling part of it. The stop would have sold the rest fo
 `actualUsd` is `deltaUsd`. On the chart the sale is at `fillPrice`; never divide `fillUsd` by `amount`.
 
 **What the 1% changes.** Each `summary` entry has `deltaAt2PctUsd`: the same total if every stop's sale had cost 2%
-instead of 1%. "Every stop we tried" shows it under each total ("−$13.28 if each sale cost 2%"), with
+instead of 1%, and `deltaAt5PctUsd` the same at 5% (missing in reports cached before 13 Dec). "Every stop we tried"
+shows both under each total ("−$13.28 if each sale cost 2%, −$27.06 at 5%"), with
 `STOP_SALE_RULE` under the table. Both come from `components/words.ts`. The home page gives the Study's main result in one
 line (`studyLine`), and an opened buy links the trade the stop would have sold into next to the stop's sentence.
 
