@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ApiTrade, Candle } from "../lib/coingecko.ts";
+import { CoinGeckoError, type ApiTrade, type Candle } from "../lib/coingecko.ts";
 import { TradeError, tryTrade, type TradeSource } from "../lib/trade.ts";
 
 const SOL = "So11111111111111111111111111111111111111112";
@@ -8,9 +8,12 @@ const T = NOW - 20_000 - ((NOW - 20_000) % 60); // the start of a minute
 const iso = (t: number) => new Date(t * 1000).toISOString();
 
 /** Trades as [seconds after T, price]. */
-function world(prints: [number, number][], o: { pools?: string[]; tradedIn?: string; symbols?: Error } = {}) {
+function world(prints: [number, number][], o: { pools?: string[] | Error; tradedIn?: string; symbols?: Error } = {}) {
   const source: TradeSource = {
-    pools: async () => o.pools ?? ["P"],
+    pools: async () => {
+      if (o.pools instanceof Error) throw o.pools;
+      return o.pools ?? ["P"];
+    },
     tokenSymbols: async () => {
       if (o.symbols) throw o.symbols;
       return new Map([["A", "WOJAK"]]);
@@ -82,6 +85,14 @@ describe("tryTrade", () => {
   });
   it("says so when the token has no pool", async () => {
     await expect(world(crash, { pools: [] })()).rejects.toMatchObject({ code: "no_pool" });
+  });
+  it("says the token has no pool when CoinGecko does not know it", async () => {
+    const unknown = new CoinGeckoError(404, "/onchain/networks/solana/tokens/A/pools", "");
+    await expect(world(crash, { pools: unknown })()).rejects.toMatchObject({ code: "no_pool" });
+  });
+  it("still fails when CoinGecko itself is down", async () => {
+    const down = new CoinGeckoError(500, "/onchain/networks/solana/tokens/A/pools", "");
+    await expect(world(crash, { pools: down })()).rejects.toBe(down);
   });
   it("shows the address when the name cannot be read", async () => {
     expect((await world(crash, { symbols: new Error("down") })()).symbol).toBe("A…A");

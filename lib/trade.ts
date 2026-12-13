@@ -1,4 +1,5 @@
 import { replayAll, thin, type Position, type Source } from "./analyze.ts";
+import { CoinGeckoError } from "./coingecko.ts";
 import { createMarket } from "./market.ts";
 import type { Lot } from "./positions.ts";
 import { HAIRCUT, confirmed, type Market, type Print } from "./replay.ts";
@@ -58,7 +59,12 @@ async function tradeAt(w: Where, time: number): Promise<Print | undefined> {
 
 export async function tryTrade(o: Trade & { source: TradeSource; now: number }): Promise<TriedTrade> {
   const { source, mint, now } = o;
-  const today = (await source.pools(mint)).slice(0, MAX_POOLS);
+  // CoinGecko answers 404 for a token it does not list: that is "no pool", not an outage.
+  const listed = await source.pools(mint).catch((e: unknown) => {
+    if (e instanceof CoinGeckoError && e.status === 404) return [];
+    throw e;
+  });
+  const today = listed.slice(0, MAX_POOLS);
   if (!today.length) throw new TradeError("no_pool");
   const market = createMarket(source);
 
