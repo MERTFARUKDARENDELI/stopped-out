@@ -39,6 +39,8 @@ export interface Print {
   time: number;
   price: number;
   tx: string;
+  /** Dollars this trade moved, when the API says. */
+  usd?: number;
 }
 
 /** Where prices come from. All ranges are inclusive unix seconds; all lists are oldest first. */
@@ -66,6 +68,8 @@ export interface Outcome {
   soldBeforeUsd?: number;
   triggeredAt?: number;
   fillTx?: string;
+  /** Dollars traded in the seconds the stop sells into. A sale bigger than this would likely have got less. */
+  windowUsd?: number;
   /** Why the answer is "unknown". */
   why?: Why;
 }
@@ -75,7 +79,7 @@ export type Why = "no_candles" | "too_many_trades" | "no_price_now";
 const unknown = (why: Why): Outcome => ({ result: "unknown", deltaUsd: 0, why });
 const UNTOUCHED: Outcome = { result: "untouched", deltaUsd: 0 };
 
-type Trigger = { time: number; price: number; tx: string };
+type Trigger = { time: number; price: number; tx: string; windowUsd?: number };
 
 const median = (xs: number[]) => xs.toSorted((a, b) => a - b)[Math.floor(xs.length / 2)];
 
@@ -158,10 +162,11 @@ async function findTrigger(lot: Lot, rule: Rule, market: Market, end: number): P
 
 /** With no trade in the window the pool's price has not moved, so the trigger price stands. */
 function fillAfter(hit: Print, known: Print[]): Trigger {
-  return known
-    .slice(known.indexOf(hit))
-    .filter((p) => p.time <= hit.time + FILL_WINDOW)
-    .reduce((worst, p) => (p.price < worst.price ? { ...worst, price: p.price, tx: p.tx } : worst), { ...hit });
+  const window = known.slice(known.indexOf(hit)).filter((p) => p.time <= hit.time + FILL_WINDOW);
+  const worst = window.reduce((w, p) => (p.price < w.price ? { ...w, price: p.price, tx: p.tx } : w), { time: hit.time, price: hit.price, tx: hit.tx });
+  // Only when every trade says what it moved; a partial sum would make the market look thinner than it was.
+  const traded = window.every((p) => typeof p.usd === "number") ? window.reduce((s, p) => s + (p.usd ?? 0), 0) : undefined;
+  return traded === undefined ? worst : { ...worst, windowUsd: traded };
 }
 
 /** Replays one buy with one stop rule and compares it with what really happened. */
@@ -193,5 +198,6 @@ export async function replay(
     soldBeforeUsd,
     triggeredAt: hit.time,
     fillTx: hit.tx,
+    ...(hit.windowUsd !== undefined && { windowUsd: hit.windowUsd }),
   };
 }

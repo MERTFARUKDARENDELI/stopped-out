@@ -45,6 +45,14 @@ describe("createMarket", () => {
     const { prints } = await createMarket(s).trades("P", "A", T, T + 60);
     expect(prints.map((p) => [p.tx, p.price])).toEqual([["early", 3], ["late", 2]]);
   });
+  it("keeps the dollars each trade moved, and leaves them out when the API gives none", async () => {
+    const s = source(undefined, [
+      { from_token_address: "A", to_token_address: "S", price_from_in_usd: "2", volume_in_usd: "125.5", block_timestamp: "2027-01-15T08:00:09Z", tx_hash: "said" },
+      { from_token_address: "A", to_token_address: "S", price_from_in_usd: "2", volume_in_usd: "", block_timestamp: "2027-01-15T08:00:05Z", tx_hash: "blank" },
+    ]);
+    const { prints } = await createMarket(s).trades("P", "A", T, T + 60);
+    expect(prints.map((p) => [p.tx, p.usd])).toEqual([["blank", undefined], ["said", 125.5]]);
+  });
   describe("a token traded in several pools", () => {
     const c = (time: number, close: number, volume: number): Candle => [time, close, close, close, close, volume];
     const pools: Record<string, Candle[] | Error> = {

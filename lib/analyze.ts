@@ -30,6 +30,8 @@ export interface StopResult {
   soldBeforeUsd?: number;
   triggeredAt?: string;
   fillTx?: string;
+  /** Dollars traded in the seconds the stop sells into. Missing in reports made before 13 Dec. */
+  windowUsd?: number;
   why?: Outcome["why"];
 }
 export interface Position {
@@ -160,6 +162,7 @@ export async function replayAll(
       soldBeforeUsd: r.soldBeforeUsd,
       triggeredAt: r.triggeredAt === undefined ? undefined : iso(r.triggeredAt),
       fillTx: r.fillTx,
+      ...(r.windowUsd !== undefined && { windowUsd: r.windowUsd }),
       why: r.why,
     };
   }

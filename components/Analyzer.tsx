@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import type { Position } from "../lib/analyze.ts";
 import { BuyRow, OpenNow, StopTable } from "./Results.tsx";
 import { ShareCard } from "./ShareCard.tsx";
-import { analyzeError, readLines, ruleKey, sampleLine, verdict, type ReportHead } from "./words.ts";
+import { analyzeError, readLines, ruleKey, sampleLine, thinCount, verdict, type ReportHead } from "./words.ts";
 
 type State =
   | { step: "idle" }
@@ -128,7 +128,7 @@ export function Analyzer() {
           </p>
           {fixed20 ? <p className="mt-2 text-2xl font-semibold leading-snug">{verdict(fixed20)}</p> : null}
           {report ? <OpenNow items={report.openNow} wallet={isSample ? null : report.wallet} /> : null}
-          {report ? <StopTable summary={report.summary} picked={picked} onPick={setPicked} /> : null}
+          {report ? <StopTable summary={report.summary} picked={picked} onPick={setPicked} thin={thinCount(positions.map((p) => p.perStop))} /> : null}
           <section className="mt-10">
             <h2 className="text-lg font-semibold">Each buy</h2>
             <p className="mt-1 text-sm opacity-70">Open a buy to see all ten stops and where the numbers come from.</p>

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import type { TriedTrade } from "../lib/trade.ts";
 import { PerStop } from "./Results.tsx";
-import { TRADE_FIELD_ERROR, geckoPool, price, solscanTx, tradeError, usd, when } from "./words.ts";
+import { GECKO_API, TRADE_FIELD_ERROR, geckoPool, price, solscanTx, thinCount, tradeError, usd, when } from "./words.ts";
 
 type State =
   | { step: "idle" }
@@ -138,6 +138,13 @@ function Tried({ trade: t, isSample }: { trade: TriedTrade; isSample: boolean })
       <div className="mt-3">
         <PerStop perStop={t.perStop} />
       </div>
+      <p className="mt-2 text-xs opacity-70">
+        {thinCount([t.perStop]) ? `${thinCount([t.perStop])} ` : ""}Powered by{" "}
+        <a className="underline" href={GECKO_API} target="_blank" rel="noopener noreferrer">
+          CoinGecko API
+        </a>
+        .
+      </p>
       <p className="mt-3 flex flex-wrap gap-x-4 gap-y-1 opacity-80">
         <a className="underline" href={geckoPool(t.pool)} target="_blank" rel="noopener noreferrer">
           Prices on CoinGecko
