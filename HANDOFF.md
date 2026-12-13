@@ -164,7 +164,8 @@ Mert + Claude:
 3. Cache and visitor limits
 4. The Stop-Loss Study
 5. `npm run verify` and the numbers on the Proof page
-6. Stop order through Jupiter: coded, not yet tried with a real wallet. If that fails by Sunday 18:00, link to Jupiter instead
+6. Stop order through Jupiter: coded and tested; the sign-in step was checked live on 12 Dec. No real order was placed,
+   because neither of us had a wallet holding a recently bought token worth $10 or more. Do not claim one was.
 7. Security pass, load test, README
 
 Tarık:
