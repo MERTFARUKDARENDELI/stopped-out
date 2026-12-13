@@ -53,7 +53,7 @@ export default function ProofPage() {
         <p className="mt-2 text-sm opacity-80">
           This compares our recorded sample with Solana itself. It needs no API keys. It checks that each buy gave the wallet that amount at that second,
           that each stop sale points to a real, successful trade of that token within 10 seconds of the stop, and that the totals add up. It does not
-          recompute prices: the trade a stop points to is someone else&apos;s sale in the same pool, so it shows the price existed, not what a stop would have got.
+          recompute prices: the trade a stop points to is the lowest-priced trade of that token in the same pool in those 10 seconds, made by someone else, so it shows the price existed, not what a stop would have got.
         </p>
         <pre className="mt-3 overflow-x-auto rounded-lg bg-neutral-950 p-4 text-sm text-neutral-100">
           {`git clone ${REPO}\ncd stopped-out\nnpm install\nnpm run verify`}
