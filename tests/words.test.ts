@@ -101,6 +101,9 @@ describe("what the 1% changes, and the study in one line", async () => {
     expect(costlier(s({ deltaUsd: -8.69, deltaAt2PctUsd: -13.28 }))).toBe("−$13.28 if each sale cost 2%");
     expect(costlier(s({ deltaUsd: 32.5, deltaAt2PctUsd: 23.15 }))).toBe("+$23.15 if each sale cost 2%");
   });
+  it("adds the total at 5% when there is one", () => {
+    expect(costlier(s({ deltaUsd: -8.69, deltaAt2PctUsd: -13.28, deltaAt5PctUsd: -27 }))).toBe("−$13.28 if each sale cost 2%, −$27.00 at 5%");
+  });
   it("says nothing when the 2% total is missing or the same", () => {
     expect(costlier({ ...s({}), deltaAt2PctUsd: undefined } as unknown as Summary)).toBeNull();
     expect(costlier(s({ deltaUsd: 0, deltaAt2PctUsd: 0 }))).toBeNull();

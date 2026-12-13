@@ -119,7 +119,7 @@ export function StopTable({ summary, picked, onPick }: { summary: Summary[]; pic
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs opacity-70">{STOP_SALE_RULE} A big sale can lose more, so each total also shows what it would be at 2%.</p>
+      <p className="mt-2 text-xs opacity-70">{STOP_SALE_RULE} A big sale can lose more, so each total also shows what it would be at 2% and at 5%.</p>
     </section>
   );
 }

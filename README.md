@@ -110,7 +110,7 @@ What it checks:
 
 - Each buy: the wallet really got that amount of the token, at that second.
 - Each stop sale: the trade it points to is on Solana, succeeded, came within 10 seconds of the stop and traded that token.
-- Each total, also at 2%: it equals the sum of its buys.
+- Each total, also at 2% and 5%: it equals the sum of its buys.
 
 What it does not check: the price. A stop sale is what would have happened. The trade it points to is someone else's
 real sale in the same pool, so it shows that the price existed, not what a stop would have got. How close our prices are
@@ -157,7 +157,8 @@ have passed.
 3. The trades of that minute are read in order. The first one at or below the stop triggers it.
 4. The sale gets the **worst** price of the next 10 seconds, minus 1%. A stop rarely fills at its own price; 1% is the
    median cost of 67 real sells compared with their Solana records. The report also gives every total as it would
-   be if each sale had cost 2%, so you can see how much this guess matters.
+   be if each sale had cost 2%, and 5%, so you can see how much this guess matters. In the sample the fixed −10%
+   stop adds $32.50 at 1% but loses $4.89 at 5%.
 5. A price that the trades around it do not confirm is ignored, so one broken price cannot trigger a stop.
 
 ## Known limits

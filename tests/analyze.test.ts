@@ -231,6 +231,11 @@ describe("summarize", () => {
     expect(s.deltaUsd).toBe(7);
     expect(s.deltaAt2PctUsd).toBeCloseTo(7 - 1 - 0.5, 9);
   });
+  it("says what they would have added if each sale had cost 5%", () => {
+    // $100 before our 1% brings $95 at 5%: four dollars less than $99; $50 brings $47.50.
+    const s = fixed20([everyStop({ result: "saved", deltaUsd: 10, fillUsd: 99 }), everyStop({ result: "too_early", deltaUsd: -3, fillUsd: 49.5 })]);
+    expect(s.deltaAt5PctUsd).toBeCloseTo(7 - 4 - 2, 9);
+  });
   it("changes nothing for a stop the price never reached", () => {
     expect(fixed20([everyStop({ result: "untouched", deltaUsd: 0 })]).deltaAt2PctUsd).toBe(0);
   });

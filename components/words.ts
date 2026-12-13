@@ -186,10 +186,11 @@ export function sampleLine(recordedAt: string): string {
 /** How every stop sale on the page is priced. Shown under the totals, so the guess is never hidden. */
 export const STOP_SALE_RULE = "A stop's sale is priced at the worst trade of the next 10 seconds, minus 1% for costs.";
 
-/** "−$13.28 if each sale cost 2%", or null when there is nothing to add. */
-export function costlier(s: Pick<Summary, "deltaUsd" | "deltaAt2PctUsd">): string | null {
+/** "−$13.28 if each sale cost 2%, −$27.00 at 5%", or null when there is nothing to add. */
+export function costlier(s: Pick<Summary, "deltaUsd" | "deltaAt2PctUsd" | "deltaAt5PctUsd">): string | null {
   if (typeof s.deltaAt2PctUsd !== "number" || Math.abs(s.deltaAt2PctUsd - s.deltaUsd) < 0.005) return null;
-  return `${signedUsd(s.deltaAt2PctUsd)} if each sale cost 2%`;
+  const at5 = typeof s.deltaAt5PctUsd === "number" ? `, ${signedUsd(s.deltaAt5PctUsd)} at 5%` : "";
+  return `${signedUsd(s.deltaAt2PctUsd)} if each sale cost 2%${at5}`;
 }
 
 /** The study's main result in one sentence, as shares of wallets (not of buys). Null until it has finished. */
