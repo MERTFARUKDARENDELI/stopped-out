@@ -32,7 +32,7 @@ About five minutes. No keys, no wallet, no money.
 3. **Check all of it at once.** Clone the repo and run `npm install && npm run verify`. It compares every stop sale and
    every total in the sample with Solana itself and prints "Everything matches". It needs no keys.
 4. **See the bigger picture.** The [Study](https://stopped-out.vercel.app/study) replays 2,559 buys from 300 random
-   wallets. The method was written down before the result: [STUDY.md](STUDY.md).
+   wallets that made 5 to 200 buys in a month. The method was written down before the result: [STUDY.md](STUDY.md).
 
 ## Built during the hackathon
 
@@ -50,13 +50,14 @@ Each buy opens to show the price after it, the stop and the trade it would have 
 
 ![One buy with its price chart](docs/buy.png)
 
-The Stop-Loss Study: 300 random wallets, every stop, published whichever way it came out.
+The Stop-Loss Study: 300 random wallets that trade at a human pace, every stop, published whichever way it came out.
 
 ![The Stop-Loss Study page](docs/study.png)
 
 ## What we found
 
-We tested 2,559 real buys from 300 random wallets. With a fixed 20% stop, **46% of the wallets would have more money, 37%
+We tested 2,559 real buys from 300 random wallets with 5 to 200 buys in a month. Busier wallets (1,777 of the 2,335 we
+looked at) are left out, so this says nothing about them. With a fixed 20% stop, **46% of the wallets would have more money, 37%
 less and 17% the same**. The likely range for the first number is 40% to 51%, so it could be more or less than half. We
 wrote the method down before we saw the result: [STUDY.md](STUDY.md).
 
@@ -104,6 +105,16 @@ Check our recorded sample against Solana itself. This needs no keys:
 ```bash
 npm run verify
 ```
+
+What it checks:
+
+- Each buy: the wallet really got that amount of the token, at that second.
+- Each stop sale: the trade it points to is on Solana, succeeded, came within 10 seconds of the stop and traded that token.
+- Each total, also at 2%: it equals the sum of its buys.
+
+What it does not check: the price. A stop sale is what would have happened. The trade it points to is someone else's
+real sale in the same pool, so it shows that the price existed, not what a stop would have got. How close our prices are
+to real sales is on the [Proof](https://stopped-out.vercel.app/proof) page: within 5% for 60% of 2,191 sales.
 
 Checks for developers:
 

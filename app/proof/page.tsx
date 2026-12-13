@@ -20,7 +20,7 @@ export default function ProofPage() {
           {chain.matched.toLocaleString("en-US")} of {chain.read.toLocaleString("en-US")} transactions matched CoinGecko&apos;s record.
         </p>
         <p className="mt-2 text-sm opacity-80">
-          For the other {chain.corrected.toLocaleString("en-US")} we used what Solana itself recorded. Transactions we could not read from Solana at all are left out and counted.
+          Matched means the same token, the same direction and the same amount, within 0.5%. Prices are not part of this check. For the other {chain.corrected.toLocaleString("en-US")} we used what Solana itself recorded. Transactions we could not read from Solana at all are left out and counted.
           {study ? ` These are all the transactions in the Stop-Loss Study.` : " Sample wallet only, until the Stop-Loss Study has finished."}
         </p>
       </section>
@@ -51,7 +51,9 @@ export default function ProofPage() {
       <section className="mt-10">
         <h2 className="text-lg font-semibold">Check it yourself</h2>
         <p className="mt-2 text-sm opacity-80">
-          This compares our recorded sample with Solana itself. It needs no API keys.
+          This compares our recorded sample with Solana itself. It needs no API keys. It checks that each buy gave the wallet that amount at that second,
+          that each stop sale points to a real, successful trade of that token within 10 seconds of the stop, and that the totals add up. It does not
+          recompute prices: the trade a stop points to is someone else&apos;s sale in the same pool, so it shows the price existed, not what a stop would have got.
         </p>
         <pre className="mt-3 overflow-x-auto rounded-lg bg-neutral-950 p-4 text-sm text-neutral-100">
           {`git clone ${REPO}\ncd stopped-out\nnpm install\nnpm run verify`}

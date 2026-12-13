@@ -110,7 +110,7 @@ describe("what the 1% changes, and the study in one line", async () => {
   });
   it("puts the study's main result in one sentence, as shares of wallets", () => {
     expect(studyLine({ wallets: 300, rules: [{ kind: "fixed", stop: 20, helpedPct: 45.67, hurt: 111 }] })).toBe(
-      "In our study of 300 random Solana wallets, a fixed −20% stop would have left 46% of them with more money and 37% with less.",
+      "In our study of 300 Solana wallets that made 5 to 200 buys in a month, a fixed −20% stop would have left 46% of them with more money and 37% with less.",
     );
   });
   it("says nothing without a finished study", () => {
