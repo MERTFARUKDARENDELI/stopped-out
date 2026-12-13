@@ -118,6 +118,7 @@ export default function StudyPage() {
         <h2 className="text-lg font-semibold">What this cannot show</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 opacity-80">
           <li>It covers about one month. Another month could look different.</li>
+          <li>The likely range counts each wallet as separate. Many of them traded the same tokens in the same weeks, so the real range is probably wider.</li>
           <li>It says nothing about very busy wallets. Most wallets we looked at were left out for that.</li>
           <li>Busy wallets have more trades in a block, so they are more likely to be picked.</li>
           <li>Wallets that quit after fewer than 5 buys are left out, and some of them quit because they lost.</li>

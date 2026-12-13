@@ -31,8 +31,8 @@ About five minutes. No keys, no wallet, no money.
    transaction on Solscan. Every stop sale in the sample points to one.
 3. **Check all of it at once.** Clone the repo and run `npm install && npm run verify`. It compares every stop sale and
    every total in the sample with Solana itself and prints "Everything matches". It needs no keys.
-4. **See the bigger picture.** The [Study](https://stopped-out.vercel.app/study) replays 2,559 buys from 300 random
-   wallets that made 5 to 200 buys in a month. The method was written down before the result: [STUDY.md](STUDY.md).
+4. **See the bigger picture.** The [Study](https://stopped-out.vercel.app/study) replays 2,559 buys from 300 wallets picked
+   from random Solana blocks, wallets that made 5 to 200 buys in a month. The method was written down before the result: [STUDY.md](STUDY.md).
 
 ## Built during the hackathon
 
@@ -50,16 +50,16 @@ Each buy opens to show the price after it, the stop and the trade it would have 
 
 ![One buy with its price chart](docs/buy.png)
 
-The Stop-Loss Study: 300 random wallets that trade at a human pace, every stop, published whichever way it came out.
+The Stop-Loss Study: 300 wallets picked from random Solana blocks, trading at a human pace, every stop, published whichever way it came out.
 
 ![The Stop-Loss Study page](docs/study.png)
 
 ## What we found
 
-We tested 2,559 real buys from 300 random wallets with 5 to 200 buys in a month. Busier wallets (1,777 of the 2,335 we
+We tested 2,559 real buys from 300 wallets picked from random Solana blocks, with 5 to 200 buys in a month. Busier wallets (1,777 of the 2,335 we
 looked at) are left out, so this says nothing about them. With a fixed 20% stop, **46% of the wallets would have more money, 37%
-less and 17% the same**. The likely range for the first number is 40% to 51%, so it could be more or less than half. We
-wrote the method down before we saw the result: [STUDY.md](STUDY.md).
+less and 17% the same**. The likely range for the first number is 40% to 51%, so it could be more or less than half. That range counts each wallet as separate; many traded the same tokens in
+the same weeks, so the real range is probably wider. We wrote the method down before we saw the result: [STUDY.md](STUDY.md).
 
 > Built for the Long Tail hackathon (CoinGecko API × Superteam).
 

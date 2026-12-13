@@ -75,6 +75,11 @@ shows both under each total ("−$13.28 if each sale cost 2%, −$27.06 at 5%"),
 `STOP_SALE_RULE` under the table. Both come from `components/words.ts`. The home page gives the Study's main result in one
 line (`studyLine`), and an opened buy links the trade the stop would have sold into next to the stop's sentence.
 
+**When a stop's sale is bigger than the market.** A stop result can carry `windowUsd`: the dollars that traded in the
+10 seconds the stop sells into (missing in reports made before 13 Dec, so the sample has none). `thinSale(r)` in
+`components/words.ts` gives the sentence for one buy when the sale is bigger; `thinCount` counts them for the stop table
+and "Try one trade". We never guess how much less such a sale would have got.
+
 **The logo** is `public/logo.png` (512 px, black square), for the header if you want it: `<Image src="/logo.png" …>`.
 The tab icon, the phone icon and the picture shown when the link is shared come from files in `app/`
 (`favicon.ico`, `icon.png`, `apple-icon.png`, `opengraph-image.jpg`, `twitter-image.jpg`); they need no code.

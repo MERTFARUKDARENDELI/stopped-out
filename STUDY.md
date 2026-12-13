@@ -49,6 +49,7 @@ We publish the result whichever way it comes out. We do not call any stop the be
 ## What this cannot show
 
 - It covers about one month. Another month could look different.
+- The likely range counts each wallet as separate. Many of them traded the same tokens in the same weeks, so the real range is probably wider.
 - Busy wallets have more trades in a block, so they are more likely to be picked.
 - Wallets that quit after fewer than 5 buys are left out, and some of them quit because they lost. Their number is published.
 - People might have traded differently if they had used a stop.
@@ -97,3 +98,6 @@ with the most trading was added because of this. The trial's records were thrown
 **11 December 2026, after the run.** The method did not say what to do with a wallet that has more trades than we read.
 The program counted those as too busy. For 47 of the 1,777 we had seen 200 buys or fewer, so this is why they were left
 out. The result was not changed.
+
+**13 December 2026, after the run.** Added a limit to "What this cannot show": the likely range counts each wallet
+as separate, although many traded the same tokens in the same weeks. Nothing was recomputed and the result was not changed.
