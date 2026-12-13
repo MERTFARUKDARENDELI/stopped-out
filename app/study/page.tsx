@@ -15,7 +15,7 @@ export default function StudyPage() {
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-12 sm:px-6 sm:py-20">
       <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">The Stop-Loss Study</h1>
       <p className="mt-4 opacity-80">
-        Ordinary Solana wallets, picked at random from blocks 30 days back, and the buys they really made. Would a stop-loss have left them with more money or
+        Ordinary Solana wallets, picked at random from blocks 30 days back, that made 5 to 200 buys in a month, and the buys they really made. Would a stop-loss have left them with more money or
         less? We wrote the{" "}
         <a className="underline" href={`${REPO}/blob/main/STUDY.md`} target="_blank" rel="noopener noreferrer">
           method
@@ -30,7 +30,11 @@ export default function StudyPage() {
       ) : (
         <>
           <p className="mt-10 text-sm opacity-70">
-            We replayed {n(study.buys)} real buys from {n(study.wallets)} random wallets, in {n(study.tokens)} tokens.
+            We replayed {n(study.buys)} real buys from {n(study.wallets)} wallets, in {n(study.tokens)} tokens. These are wallets that trade at a human pace, not all wallets. Trades and prices from{" "}
+            <a className="underline" href="https://www.coingecko.com/en/api" target="_blank" rel="noopener noreferrer">
+              CoinGecko API
+            </a>
+            , checked against Solana.
           </p>
           <p className="mt-2 text-2xl font-semibold leading-snug">
             With a fixed −20% stop, {whole(main.helpedPct)} of the wallets would have had more money, {share(main.hurt)} less and {share(main.same)} the same.
@@ -102,8 +106,8 @@ export default function StudyPage() {
           <section className="mt-10 text-sm">
             <h2 className="text-lg font-semibold">Who was looked at</h2>
             <p className="mt-2 opacity-80">
-              We looked at {n(study.screened)} wallets that bought a token on {study.sampledDay} to find {n(study.wallets)}. Of the others, {n(study.bot)} were too
-              busy, {n(study.few)} had fewer than 5 buys and {n(study.thin)} had fewer than 3 buys we could replay
+              We looked at {n(study.screened)} wallets that bought a token on {study.sampledDay} to find {n(study.wallets)}. Of the others, {n(study.bot)} had more than 200 buys in 30 days or more trades than we could
+              read, {n(study.few)} had fewer than 5 buys and {n(study.thin)} had fewer than 3 buys we could replay
               {study.failed ? `; ${n(study.failed)} could not be read` : ""}. Addresses are not shown.
             </p>
           </section>
@@ -114,6 +118,7 @@ export default function StudyPage() {
         <h2 className="text-lg font-semibold">What this cannot show</h2>
         <ul className="mt-2 list-disc space-y-1 pl-5 opacity-80">
           <li>It covers about one month. Another month could look different.</li>
+          <li>It says nothing about very busy wallets. Most wallets we looked at were left out for that.</li>
           <li>Busy wallets have more trades in a block, so they are more likely to be picked.</li>
           <li>Wallets that quit after fewer than 5 buys are left out, and some of them quit because they lost.</li>
           <li>People might have traded differently if they had used a stop.</li>

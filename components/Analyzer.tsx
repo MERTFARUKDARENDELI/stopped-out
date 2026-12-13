@@ -167,7 +167,7 @@ function Left({ report }: { report: ReportHead }) {
   return (
     <section className="mt-8 text-sm opacity-80">
       <p>
-        We checked {chain.read} transactions against Solana: {chain.matched} matched CoinGecko, and for {chain.corrected} we used what Solana recorded.
+        We checked {chain.read} transactions against Solana: {chain.matched} matched CoinGecko (same token, direction and amount), and for {chain.corrected} we used what Solana recorded.
       </p>
       {excluded.length ? (
         <p className="mt-1">

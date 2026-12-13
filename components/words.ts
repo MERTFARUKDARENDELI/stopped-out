@@ -199,7 +199,7 @@ export function studyLine(
   const main = study?.rules.find((r) => r.kind === "fixed" && r.stop === 20);
   if (!study || !main || main.helpedPct === null || !study.wallets) return null;
   const hurt = Math.round((main.hurt / study.wallets) * 100);
-  return `In our study of ${study.wallets.toLocaleString("en-US")} random Solana wallets, a fixed −20% stop would have left ${Math.round(main.helpedPct)}% of them with more money and ${hurt}% with less.`;
+  return `In our study of ${study.wallets.toLocaleString("en-US")} Solana wallets that made 5 to 200 buys in a month, a fixed −20% stop would have left ${Math.round(main.helpedPct)}% of them with more money and ${hurt}% with less.`;
 }
 
 export function stopSale(r: Pick<StopResult, "soldBeforeUsd" | "triggeredAt">, fillUsd: number, at = r.triggeredAt ? ` on ${when(r.triggeredAt)}` : ""): string {
