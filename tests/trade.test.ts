@@ -58,6 +58,10 @@ describe("tryTrade", () => {
     expect(s.deltaUsd).toBeCloseTo(50 * 0.8 * 0.99);
     expect(s).toMatchObject({ fillPrice: 1.4, soldBeforeUsd: 0 });
   });
+  it("says how many dollars traded in the seconds a stop sells into", async () => {
+    // Each fake trade moves $1; the -40% stop is hit at +900 s, and two trades fall in its 10 seconds.
+    expect((await world(crash)()).perStop["fixed-40"].windowUsd).toBe(2);
+  });
   it("compares the stop with the sale when the buy was sold", async () => {
     const r = await world([...crash, [2000, 4], [2001, 4]])({ soldAt: T + 2000 });
     expect(r).toMatchObject({ status: "sold", soldAt: iso(T + 2000), exitTx: "t6" });

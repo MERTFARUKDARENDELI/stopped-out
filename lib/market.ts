@@ -78,6 +78,7 @@ export function createMarket(source: PriceSource): Market {
             time: Math.floor(Date.parse(t.block_timestamp) / 1000),
             price: Number(t.to_token_address === mint ? t.price_to_in_usd : t.price_from_in_usd),
             tx: t.tx_hash,
+            ...(Number(t.volume_in_usd) > 0 && { usd: Number(t.volume_in_usd) }),
           }))
           .filter((p) => p.price > 0)
           // The API lists newest first. Reversing keeps the order of trades in the same second.

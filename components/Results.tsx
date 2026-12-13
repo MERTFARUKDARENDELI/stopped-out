@@ -5,6 +5,7 @@ import {
   KIND_NAME,
   RESULT_NAME,
   STOPS,
+  GECKO_API,
   STOP_SALE_RULE,
   costlier,
   geckoPool,
@@ -16,6 +17,7 @@ import {
   solscanToken,
   stopSale,
   solscanTx,
+  thinSale,
   usd,
   when,
   type Kind,
@@ -64,7 +66,7 @@ export function OpenNow({ items, wallet }: { items: ReportHead["openNow"]; walle
 }
 
 /** All ten stops side by side: fixed and trailing. A row picks the rule the buy list shows. */
-export function StopTable({ summary, picked, onPick }: { summary: Summary[]; picked: string; onPick: (key: string) => void }) {
+export function StopTable({ summary, picked, onPick, thin = null }: { summary: Summary[]; picked: string; onPick: (key: string) => void; thin?: string | null }) {
   const find = (kind: Kind, stop: number) => summary.find((s) => s.kind === kind && s.stop === stop);
   return (
     <section className="mt-10">
@@ -126,7 +128,13 @@ export function StopTable({ summary, picked, onPick }: { summary: Summary[]; pic
           </tbody>
         </table>
       </div>
-      <p className="mt-2 text-xs opacity-70">{STOP_SALE_RULE} A big sale can lose more, so each total also shows what it would be at 2% and at 5%.</p>
+      <p className="mt-2 text-xs opacity-70">
+        {STOP_SALE_RULE} A big sale can lose more, so each total also shows what it would be at 2% and at 5%.{thin ? ` ${thin}` : ""} Powered by{" "}
+        <a className="underline" href={GECKO_API} target="_blank" rel="noopener noreferrer">
+          CoinGecko API
+        </a>
+        .
+      </p>
     </section>
   );
 }
@@ -203,6 +211,7 @@ export function BuyRow({ p, picked, isSample }: { p: Position; picked: string; i
             <p>
               {KIND_NAME[kind as Kind]} −{stop}% stop: <strong>{RESULT_NAME[r.result]}</strong>
               {r.why ? `. ${WHY[r.why] ?? ""}` : "."} {r.fillUsd !== undefined ? stopSale(r, r.fillUsd) : null}
+              {thinSale(r) ? <strong> {thinSale(r)}</strong> : null}
               {r.fillTx ? (
                 <>
                   {" "}

@@ -129,6 +129,8 @@ export type ReportHead = Omit<Report, "positions">;
 
 export const solscanTx = (tx: string) => `https://solscan.io/tx/${encodeURIComponent(tx)}`;
 export const solscanToken = (mint: string) => `https://solscan.io/token/${encodeURIComponent(mint)}`;
+/** The link the CoinGecko attribution guide asks for next to the data. */
+export const GECKO_API = "https://www.coingecko.com/en/api?utm_source=stopped-out&utm_medium=referral";
 export const geckoPool = (pool: string) => `https://www.geckoterminal.com/solana/pools/${encodeURIComponent(pool)}`;
 
 export function when(iso: string): string {
@@ -209,3 +211,20 @@ export function stopSale(r: Pick<StopResult, "soldBeforeUsd" | "triggeredAt">, f
   return `You had already got ${usd(before)} from selling part of it. The stop would have sold the rest for ${usd(fillUsd)}${at}: ${usd(before + fillUsd)} in all.`;
 }
 
+
+/** A stop's sale bigger than all the trading in its 10 seconds would likely have sold lower than we priced it. */
+export function thinSale(r: Pick<StopResult, "fillUsd" | "windowUsd">): string | null {
+  if (r.fillUsd === undefined || r.windowUsd === undefined || r.fillUsd <= r.windowUsd) return null;
+  return `This sale (${usd(r.fillUsd)}) is bigger than everything traded in those 10 seconds (${usd(r.windowUsd)}), so it would likely have got less.`;
+}
+
+/** How many stop sales were bigger than their market. Null when no sale says what traded. */
+export function thinCount(perStops: Record<string, Pick<StopResult, "fillUsd" | "windowUsd">>[]): string | null {
+  const measured = perStops.flatMap((p) => Object.values(p)).filter((r) => r.fillUsd !== undefined && r.windowUsd !== undefined);
+  if (!measured.length) return null;
+  const thin = measured.filter((r) => thinSale(r)).length;
+  if (!thin) return "Every stop sale is smaller than what traded in its 10 seconds.";
+  return thin === 1
+    ? `1 of ${measured.length} stop sales is bigger than everything traded in its 10 seconds, so its price is the least certain.`
+    : `${thin} of ${measured.length} stop sales are bigger than everything traded in their 10 seconds, so their prices are the least certain.`;
+}

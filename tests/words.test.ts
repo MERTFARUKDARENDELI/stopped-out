@@ -91,6 +91,27 @@ describe("stop line and stop errors", async () => {
   });
 });
 
+describe("how much traded when a stop sold", async () => {
+  const { thinSale, thinCount } = await import("../components/words.ts");
+  it("warns when a stop's sale is bigger than everything traded in its 10 seconds", () => {
+    expect(thinSale({ fillUsd: 88.54, windowUsd: 40.12 })).toBe(
+      "This sale ($88.54) is bigger than everything traded in those 10 seconds ($40.12), so it would likely have got less.",
+    );
+  });
+  it("says nothing when the market was big enough, or when we do not know", () => {
+    expect(thinSale({ fillUsd: 10, windowUsd: 400 })).toBeNull();
+    expect(thinSale({ fillUsd: 10 })).toBeNull();
+  });
+  it("counts the stop sales that were bigger than their market", () => {
+    const perStop = (...xs: { fillUsd?: number; windowUsd?: number }[]) => Object.fromEntries(xs.map((x, i) => [`k${i}`, x]));
+    expect(thinCount([perStop({ fillUsd: 50, windowUsd: 10 }, { fillUsd: 5, windowUsd: 10 }), perStop({ fillUsd: 5, windowUsd: 900 }, {})])).toBe(
+      "1 of 3 stop sales is bigger than everything traded in its 10 seconds, so its price is the least certain.",
+    );
+    expect(thinCount([perStop({ fillUsd: 5, windowUsd: 10 })])).toBe("Every stop sale is smaller than what traded in its 10 seconds.");
+    expect(thinCount([perStop({ fillUsd: 5 })])).toBeNull();
+  });
+});
+
 describe("what the 1% changes, and the study in one line", async () => {
   const { costlier, STOP_SALE_RULE, studyLine, sampleLine } = await import("../components/words.ts");
   it("dates the sample from its own record", () => {

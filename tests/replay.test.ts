@@ -12,8 +12,8 @@ const fixed = (pct: number): Rule => ({ kind: "fixed", pct });
 const trailing = (pct: number): Rule => ({ kind: "trailing", pct });
 
 /** A market built from prints, so candles and trades can never disagree. */
-function market(prints: [number, number, string?][], broken: Partial<Market> = {}): Market {
-  const ps: Print[] = prints.map(([t, price, tx], i) => ({ time: T0 + t, price, tx: tx ?? `t${i}` }));
+function market(prints: [number, number, string?, number?][], broken: Partial<Market> = {}): Market {
+  const ps: Print[] = prints.map(([t, price, tx, usd], i) => ({ time: T0 + t, price, tx: tx ?? `t${i}`, ...(usd !== undefined && { usd }) }));
   const candles = (size: number, from: number, to: number): Candle[] => {
     const by = new Map<number, number[]>();
     for (const p of ps) {
@@ -74,6 +74,16 @@ describe("fixed stop", () => {
   it("takes the worst price of the next 10 seconds, not the stop price", async () => {
     const r = await replay(lot({ open: 0, sells: [sold(T0 + 900, 10)] }), fixed(20), market([[400, 0.8], [405, 0.6], [409, 0.7], [411, 0.2]]), { now });
     expect(r.fillUsd).toBeCloseTo(net(60));
+  });
+  it("says how many dollars traded in the 10 seconds the stop sells into", async () => {
+    const m = market([[400, 0.8, "a", 30], [405, 0.6, "b", 20], [409, 0.7, "c", 10], [411, 0.2, "d", 999]]);
+    const r = await replay(lot({ open: 0, sells: [sold(T0 + 900, 10)] }), fixed(20), m, { now });
+    expect(r.windowUsd).toBe(60);
+  });
+  it("does not guess the traded dollars when a trade in those seconds has none", async () => {
+    const m = market([[400, 0.8, "a", 30], [405, 0.6, "b"]]);
+    const r = await replay(lot({ open: 0, sells: [sold(T0 + 900, 10)] }), fixed(20), m, { now });
+    expect(r.windowUsd).toBeUndefined();
   });
   it("keeps the trigger price when nothing trades for 10 seconds, because a pool's price only moves with trades", async () => {
     const r = await replay(lot({ open: 0, sells: [sold(T0 + 900, 10)] }), fixed(20), market([[400, 0.79], [460, 0.1]]), { now });

@@ -158,7 +158,9 @@ have passed.
 4. The sale gets the **worst** price of the next 10 seconds, minus 1%. A stop rarely fills at its own price; 1% is the
    median cost of 67 real sells compared with their Solana records. The report also gives every total as it would
    be if each sale had cost 2%, and 5%, so you can see how much this guess matters. In the sample the fixed −10%
-   stop adds $32.50 at 1% but loses $4.89 at 5%.
+   stop adds $32.50 at 1% but loses $4.89 at 5%. Each stop sale is also put next to the dollars that really traded
+   in those 10 seconds (CoinGecko's `volume_in_usd` of each trade). When the sale is bigger, the page says so: that
+   price is the least certain.
 5. A price that the trades around it do not confirm is ignored, so one broken price cannot trigger a stop.
 
 ## Known limits
@@ -166,7 +168,8 @@ have passed.
 - At most the latest 150 transactions and 25 buys of a wallet, over 30 days (90 if there are few buys).
 - Tokens that left the wallet without a sale, or were sold without a visible buy, are left out and counted.
 - A stop sale is priced at the worst trade of the next 10 seconds, minus 1%. Selling in size would have moved the
-  price further than that, so for large positions "Saved you" can be too kind.
+  price further than that, so for large positions "Saved you" can be too kind. The page flags every stop sale bigger
+  than what traded in its 10 seconds; it does not guess how much less such a sale would have got.
 
 ## Safety
 
