@@ -19,7 +19,7 @@ It does not name a best stop and does not predict anything. It shows what would 
 No wallet? Try one trade: give a token, a time and an amount. Holding something now? Set a real stop-loss through
 Jupiter, signed by your own wallet.
 
-**Live:** https://stopped-out.vercel.app · **On X:** [@_Stopped_Out](https://x.com/_Stopped_Out) · **Contact:** stoppedout27@gmail.com
+**Live:** https://stopped-out.vercel.app · **Demo video (2:50):** https://www.youtube.com/watch?v=2bAiDD-OtAg · **On X:** [@_Stopped_Out](https://x.com/_Stopped_Out) · **Contact:** stoppedout27@gmail.com
 
 ## Judging? Start here
 
@@ -29,8 +29,9 @@ About five minutes. No keys, no wallet, no money.
    it is labelled as a sample. Open any buy marked **Saved you** to see the price, the stop and where it would have sold.
 2. **Don't trust us, check it.** Under that buy, **The trade the stop would have sold into** opens the real Solana
    transaction on Solscan. Every stop sale in the sample points to one.
-3. **Check all of it at once.** Clone the repo and run `npm install && npm run verify`. It compares every stop sale and
-   every total in the sample with Solana itself and prints "Everything matches". It needs no keys.
+3. **Check all of it at once.** Clone the repo and run `npm install && npm run verify`. It checks every buy and every
+   stop sale in the sample against Solana itself, adds up every total again and prints "Everything matches". It needs
+   no keys.
 4. **See the bigger picture.** The [Study](https://stopped-out.vercel.app/study) replays 2,559 buys from 300 wallets picked
    from random Solana blocks, wallets that made 5 to 200 buys in a month. The method was written down before the result: [STUDY.md](STUDY.md).
 
